@@ -301,7 +301,11 @@ export default function ViewsPage() {
                 </tr>
                 <tr>
                   <td className={td}>タスク別</td>
-                  <td className={td}>タスクごとの連続回数と達成率</td>
+                  <td className={td}>
+                    タスクごとの連続回数と達成率。行を押すと、そのタスクを
+                    <strong>月ごとに何回やったか</strong>と、
+                    <strong>できた日に ○ を打った暦</strong>が出ます
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -365,6 +369,10 @@ export default function ViewsPage() {
             <li>
               同じ日付のノートが2枚あるときは、<strong>1日ぶんとして1枚だけ</strong>
               数えます（新しい順で先に来たほう）。
+            </li>
+            <li>
+              月ごとの回数も<strong>出番のあった日だけ</strong>を見ます。<C>@月</C>{" "}
+              の週1タスクなら、その月の月曜の数が分母になります。
             </li>
             <li>
               <strong>タスク別の連続</strong>は、そのタスクが<strong>出てきた日だけ</strong>を見ます。
