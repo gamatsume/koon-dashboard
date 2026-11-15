@@ -18,6 +18,13 @@ import {
   tableFrom,
 } from "@/lib/dashboard";
 
+/**
+ * フォルダ1つ分のカード。見出しはフォルダ名、中身は `_view.md` の view で決まる。
+ *
+ * ビューの種類ごとの出し分けはここに集まっている。ファイルを読むのはサーバー側なので、
+ * 動きのいる部分（送り操作・タブ）だけを client の部品に渡す。
+ */
+
 // 高さは中身なりにする（グリッド側で詰めるため、行いっぱいに伸ばさない）
 const card =
   "rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900";

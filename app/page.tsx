@@ -5,6 +5,8 @@ import ThemeToggle from "@/components/ThemeToggle";
 import ViewCard from "@/components/ViewCard";
 import { listCategories, todayLabel } from "@/lib/dashboard";
 
+/** ダッシュボード本体。DB 直下のフォルダをカードとして並べる */
+
 export const dynamic = "force-dynamic";
 
 export default function Dashboard() {
@@ -26,6 +28,9 @@ export default function Dashboard() {
             </Link>
             <Link href="/settings" className="text-sm text-zinc-500 hover:underline">
               _view.md を作る
+            </Link>
+            <Link href="/dev" className="text-sm text-zinc-500 hover:underline">
+              開発の方へ
             </Link>
             <ThemeToggle />
             <RefreshButton />

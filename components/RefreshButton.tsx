@@ -3,6 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
+/**
+ * ダッシュボードを読み直すボタン。
+ *
+ * ページを開き直すのではなくサーバー側だけを作り直すので、
+ * カードの並びやタブの状態はそのまま残る。
+ */
 export default function RefreshButton() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
