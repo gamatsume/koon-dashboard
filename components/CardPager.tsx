@@ -52,7 +52,7 @@ export function PagerBar({
         value={index}
         onChange={(e) => onIndex(Number(e.target.value))}
         aria-label="ノートを選ぶ"
-        className="max-w-[12rem] rounded-md border border-zinc-200 bg-white px-1.5 py-0.5 text-xs text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+        className="max-w-48 rounded-sm border border-zinc-200 bg-white px-1.5 py-0.5 text-xs text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
       >
         {labels.map((label, i) => (
           <option key={i} value={i}>

@@ -61,7 +61,7 @@ function ShownProperties({ note, show }: { note: DbNote; show: string[] }) {
       {entries.map(({ key, value }) => (
         <div
           key={key}
-          className="flex gap-1 rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+          className="flex gap-1 rounded-sm bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
         >
           <dt className="text-zinc-400 dark:text-zinc-500">{key}</dt>
           <dd>{value}</dd>
@@ -323,7 +323,7 @@ export default function ViewCard({
       {category.settings.warnings.map((w) => (
         <p
           key={w}
-          className="mb-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
+          className="mb-2 rounded-sm bg-amber-50 px-2 py-1 text-xs text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
         >
           {w}
         </p>

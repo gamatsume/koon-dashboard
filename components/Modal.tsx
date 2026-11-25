@@ -56,7 +56,7 @@ export default function Modal({ children }: { children: ReactNode }) {
             type="button"
             onClick={close}
             aria-label="閉じる"
-            className="absolute right-3 top-3 rounded px-2 py-0.5 text-sm text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
+            className="absolute right-3 top-3 rounded-sm px-2 py-0.5 text-sm text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
           >
             ✕
           </button>

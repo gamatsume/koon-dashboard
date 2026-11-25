@@ -25,7 +25,7 @@ export default function NoteView({ note }: { note: DbNote }) {
         <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-500">{note.dateLabel}</p>
       )}
       {note.broken && (
-        <p className="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+        <p className="mt-2 rounded-sm bg-amber-50 px-2 py-1 text-xs text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
           メタデータの解析に失敗したため、本文をそのまま表示しています。
         </p>
       )}

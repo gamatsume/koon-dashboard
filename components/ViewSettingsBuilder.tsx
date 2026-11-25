@@ -27,7 +27,7 @@ const legend = "text-xs font-medium text-zinc-500 dark:text-zinc-400";
 const button =
   "rounded-full border border-zinc-300 bg-white px-4 py-1.5 text-sm text-zinc-700 shadow-sm transition hover:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-500";
 const code =
-  "rounded bg-zinc-100 px-1 py-0.5 font-mono text-[0.85em] text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200";
+  "rounded-sm bg-zinc-100 px-1 py-0.5 font-mono text-xs text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200";
 
 /**
  * クリップボードへ入れる。
@@ -113,7 +113,7 @@ function FileBlock({ name, text }: { name: string; text: string }) {
         {copied && <span className="text-xs text-zinc-500">コピーしました</span>}
       </div>
       {copyFailed && (
-        <p className="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+        <p className="mt-2 rounded-sm bg-amber-50 px-2 py-1 text-xs text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
           コピーできませんでした。下のテキストを選択してコピーしてください。
         </p>
       )}
@@ -216,7 +216,7 @@ export default function ViewSettingsBuilder({
           value={showInput}
           onChange={(e) => setShowInput(e.target.value)}
           placeholder="price, renewal"
-          className="mt-2 block w-full rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-sm text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+          className="mt-2 block w-full rounded-sm border border-zinc-300 bg-white px-2 py-1.5 text-sm text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
         />
       </div>
 
@@ -239,7 +239,7 @@ export default function ViewSettingsBuilder({
             rows={5}
             value={template}
             onChange={(e) => setTemplate(e.target.value)}
-            className="mt-2 block w-full rounded-md border border-zinc-300 bg-white px-2 py-1.5 font-mono text-sm text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+            className="mt-2 block w-full rounded-sm border border-zinc-300 bg-white px-2 py-1.5 font-mono text-sm text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
           />
         </div>
       )}

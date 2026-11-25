@@ -55,14 +55,14 @@ function Summary({ stats }: { stats: HabitStats }) {
 function Grid({ cells, onPick }: { cells: HabitCell[][]; onPick: (date: string) => void }) {
   return (
     <div className="-mx-1 overflow-x-auto px-1">
-      <div className="flex gap-[3px]">
+      <div className="flex gap-0.5">
         {cells.map((week, w) => (
-          <div key={w} className="flex flex-col gap-[3px]">
+          <div key={w} className="flex flex-col gap-0.5">
             {week.map((cell) => {
               const title = cell.day
                 ? `${cell.date} ${cell.day.done}/${cell.day.total}`
                 : `${cell.date} 記録なし`;
-              const box = `h-3 w-3 rounded-[2px] ${cellClass(cell)}`;
+              const box = `h-3 w-3 rounded-xs ${cellClass(cell)}`;
               return cell.day ? (
                 <button
                   key={cell.date}
@@ -93,12 +93,12 @@ function Bars({ bars }: { bars: HabitDay[] }) {
 
   return (
     <div className="-mx-1 overflow-x-auto px-1">
-      <div className="flex items-end gap-[3px]">
+      <div className="flex items-end gap-0.5">
         {bars.map((bar) => (
           <div
             key={bar.date}
             title={`${bar.date} ${bar.done}/${bar.total}`}
-            className="flex flex-col-reverse gap-[2px]"
+            className="flex flex-col-reverse gap-0.5"
           >
             {Array.from({ length: max }, (_, i) => {
               const within = i < bar.total;
@@ -106,7 +106,7 @@ function Bars({ bars }: { bars: HabitDay[] }) {
               return (
                 <div
                   key={i}
-                  className={`h-2.5 w-3 rounded-[2px] ${
+                  className={`h-2.5 w-3 rounded-xs ${
                     !within
                       ? "bg-transparent"
                       : done
@@ -134,7 +134,7 @@ function Tasks({ tasks, onPick }: { tasks: HabitTask[]; onPick: (text: string) =
             <button
               type="button"
               onClick={() => onPick(task.text)}
-              className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-2 text-left text-sm transition hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-sm px-2 py-2 text-left text-sm transition hover:bg-zinc-100 dark:hover:bg-zinc-800"
             >
               <span className="min-w-0 flex-1 truncate text-zinc-800 dark:text-zinc-200">
                 {task.text}
@@ -208,7 +208,7 @@ function MonthCalendar({ month, marks }: { month: string; marks: Map<string, boo
   return (
     <div className="mt-1.5 grid grid-cols-7 text-center">
       {WEEK_HEADS.map((head) => (
-        <span key={head} className="flex h-5 items-center justify-center text-[10px] text-zinc-400">
+        <span key={head} className="flex h-5 items-center justify-center text-xs text-zinc-400">
           {head}
         </span>
       ))}
@@ -222,11 +222,11 @@ function MonthCalendar({ month, marks }: { month: string; marks: Map<string, boo
           <span
             key={day}
             title={`${mon}月${day}日 ${done === undefined ? "出番なし" : done ? "できた" : "できなかった"}`}
-            className="flex h-5 items-center justify-center text-[11px]"
+            className="flex h-5 items-center justify-center text-xs"
           >
             {/* ○ の文字は小さいと線が細って消えるため、丸は CSS で描く */}
             {done ? (
-              <span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-zinc-700 dark:border-zinc-200" />
+              <span className="h-2.5 w-2.5 rounded-full border-2 border-zinc-700 dark:border-zinc-200" />
             ) : (
               <span className="text-zinc-300 dark:text-zinc-600">{day}</span>
             )}
