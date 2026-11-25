@@ -18,7 +18,7 @@ const td =
 
 function C({ children }: { children: string }) {
   return (
-    <code className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[0.85em] text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
+    <code className="rounded-sm bg-zinc-100 px-1 py-0.5 font-mono text-xs text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
       {children}
     </code>
   );
@@ -249,6 +249,17 @@ export default function ViewsPage() {
             <li>
               ファイル名から日付として拾えるのは <C>YYYY-MM-DD</C> と、先頭にある{" "}
               <C>YYYYMMDD</C> です（<C>2026_1019週</C> は拾えません）。
+              <C>YYYY-MM-DD</C> は名前のどこにあっても拾えますが、
+              <C>YYYYMMDD</C> は先頭だけです。
+            </li>
+            <li>
+              <strong>日付だけの名前は付けないでください。</strong>
+              Obsidian のデイリーノートが <C>2026-11-21.md</C> を使うので、
+              同じ名前のノートが vault の中に2つできてしまいます。こうなると{" "}
+              <C>[[2026-11-21]]</C> がどちらを指すか決まらず、
+              フォルダをまたいで動かしたときに上書きする危険もあります。
+              <C>習慣 2026-11-21.md</C> のように、
+              <strong>フォルダの名前を頭に付ける</strong>のがおすすめです。
             </li>
             <li>
               <C>schedule</C> だけは、次に来る予定を上にするため<strong>日付の昇順</strong>です。
