@@ -30,7 +30,7 @@ export default function Dashboard() {
               _view.md を作る
             </Link>
             <Link href="/dev" className="text-sm text-zinc-500 hover:underline">
-              開発の方へ
+              コンポーネントリスト
             </Link>
             <ThemeToggle />
             <RefreshButton />

@@ -28,6 +28,7 @@ export type GridItem = {
   node: ReactNode;
 };
 
+/** 並び順の保存先。見本を出す画面など、本番の並びと混ぜたくないときは差し替える */
 const STORAGE_KEY = "koon-dashboard:card-order";
 
 /** カード同士の間隔(px)。行をまたぐ数の計算に使うので、クラスではなく数値で持つ */
@@ -49,7 +50,8 @@ const SPAN = {
 /* ---- localStorage を外部ストアとして扱う（SSR 中は「保存なし」として描画する） ---- */
 
 const listeners = new Set<() => void>();
-let memoryFallback: string | null = null; // localStorage が使えない環境用
+// localStorage が使えない環境用。保存先のキーごとに持つ
+const memoryFallback = new Map<string, string | null>();
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -60,26 +62,30 @@ function subscribe(listener: () => void) {
   };
 }
 
-function getSnapshot(): string | null {
-  try {
-    return localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return memoryFallback;
-  }
-}
-
 function getServerSnapshot(): string | null {
   return null;
 }
 
-function writeOrder(value: string | null) {
-  try {
-    if (value === null) localStorage.removeItem(STORAGE_KEY);
-    else localStorage.setItem(STORAGE_KEY, value);
-  } catch {
-    memoryFallback = value; // 保存できなくても、この画面の中では並び替えを効かせる
-  }
-  listeners.forEach((l) => l());
+/** 保存先のキー1つぶんの読み書き。キーが違えば並びも別々に覚える */
+function orderStore(key: string) {
+  return {
+    read(): string | null {
+      try {
+        return localStorage.getItem(key);
+      } catch {
+        return memoryFallback.get(key) ?? null;
+      }
+    },
+    write(value: string | null) {
+      try {
+        if (value === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, value);
+      } catch {
+        memoryFallback.set(key, value); // 保存できなくても、この画面の中では並び替えを効かせる
+      }
+      listeners.forEach((l) => l());
+    },
+  };
 }
 
 function parseSaved(raw: string | null): string[] | null {
@@ -102,8 +108,16 @@ function applyOrder(items: GridItem[], saved: string[] | null): GridItem[] {
   return [...head, ...rest];
 }
 
-export default function SortableGrid({ items }: { items: GridItem[] }) {
-  const savedRaw = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+export default function SortableGrid({
+  items,
+  storageKey = STORAGE_KEY,
+}: {
+  items: GridItem[];
+  /** 並び順の保存先。見本を出すときに本番の並びを上書きしないよう、別のキーを渡せる */
+  storageKey?: string;
+}) {
+  const store = useMemo(() => orderStore(storageKey), [storageKey]);
+  const savedRaw = useSyncExternalStore(subscribe, store.read, getServerSnapshot);
   const ordered = useMemo(() => applyOrder(items, parseSaved(savedRaw)), [items, savedRaw]);
   const ids = ordered.map((item) => item.id);
 
@@ -150,7 +164,7 @@ export default function SortableGrid({ items }: { items: GridItem[] }) {
     const next = [...ids];
     const [moved] = next.splice(from, 1);
     next.splice(to, 0, moved);
-    writeOrder(JSON.stringify(next));
+    store.write(JSON.stringify(next));
   }
 
   function endDrag() {
@@ -165,7 +179,7 @@ export default function SortableGrid({ items }: { items: GridItem[] }) {
         {savedRaw !== null && (
           <button
             type="button"
-            onClick={() => writeOrder(null)}
+            onClick={() => store.write(null)}
             className="text-xs text-zinc-500 hover:text-zinc-800 hover:underline dark:hover:text-zinc-200"
           >
             並び順を元に戻す
@@ -236,7 +250,7 @@ export default function SortableGrid({ items }: { items: GridItem[] }) {
                   move(index, index + 1);
                 }
               }}
-              className="absolute left-1/2 top-1 z-10 -translate-x-1/2 cursor-grab select-none rounded px-2 text-sm leading-none text-zinc-400 opacity-0 transition hover:text-zinc-700 focus-visible:opacity-100 group-hover:opacity-100 active:cursor-grabbing dark:hover:text-zinc-200"
+              className="absolute left-1/2 top-1 z-10 -translate-x-1/2 cursor-grab select-none rounded-sm px-2 text-sm leading-none text-zinc-400 opacity-0 transition hover:text-zinc-700 focus-visible:opacity-100 group-hover:opacity-100 active:cursor-grabbing dark:hover:text-zinc-200"
             >
               ⠿
             </div>
