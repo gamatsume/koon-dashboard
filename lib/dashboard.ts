@@ -3,13 +3,11 @@ import os from "os";
 import path from "path";
 import matter from "gray-matter";
 import {
-  addDays,
   differenceInCalendarDays,
   format,
   getDayOfYear,
   isValid,
   parseISO,
-  startOfWeek,
   subDays,
 } from "date-fns";
 
@@ -69,7 +67,7 @@ const VIEWS: Record<
   habit: {
     aliases: ["習慣"],
     defaultWidth: 2,
-    items: "1日ぶんずつ（既定は今日。マス目には全部の記録を使う）",
+    items: "1日ぶんずつ（既定は今日。暦と集計には全部の記録を使う）",
     body: "「- [ ]」の行だけ。他は出ない",
   },
   document: {
@@ -526,7 +524,6 @@ export function checklistFrom(notes: DbNote[]): { items: ChecklistItem[]; done: 
 
 // habit型: 日付ごとのノートを1日分の記録として読み、今日の分と続き具合を出す
 export type HabitDay = { date: string; done: number; total: number };
-export type HabitCell = { date: string; day: HabitDay | null; future: boolean };
 
 /** タスク1つぶんの成績。出てこなかった日は数えない（週1のタスクでも連続が途切れない） */
 export type HabitTask = {
@@ -556,8 +553,6 @@ export type HabitStats = {
   days: HabitEntry[];
   /** 今日の日付。既定でこの日を開く。記録が無ければ days には入っていない */
   todayDate: string;
-  /** マス目。週ごとの列 */
-  cells: HabitCell[][];
   /** 棒グラフ用。直近ぶんを日付の昇順で */
   bars: HabitDay[];
   /** 全部できた日が、今日（まだなら昨日）から何日続いているか */
@@ -567,10 +562,7 @@ export type HabitStats = {
   tasks: HabitTask[];
 };
 
-export function habitStats(
-  notes: DbNote[],
-  { weeks = 17, barDays = 30 } = {},
-): HabitStats {
+export function habitStats(notes: DbNote[], { barDays = 30 } = {}): HabitStats {
   // 日付ごとの項目。日付の読めないノートは記録として数えない
   const itemsByDate = new Map<string, ChecklistItem[]>();
   for (const note of notes) {
@@ -603,15 +595,6 @@ export function habitStats(
     streak++;
     cursor = subDays(cursor, 1);
   }
-
-  // マス目: 月曜はじまりの週を1列にする
-  const gridStart = subDays(startOfWeek(new Date(), { weekStartsOn: 1 }), (weeks - 1) * 7);
-  const cells = Array.from({ length: weeks }, (_, w) =>
-    Array.from({ length: 7 }, (_, d) => {
-      const key = format(addDays(gridStart, w * 7 + d), "yyyy-MM-dd");
-      return { date: key, day: byDate.get(key) ?? null, future: key > todayKey };
-    }),
-  );
 
   // 棒グラフ: 記録のある日だけを直近から
   const bars = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-barDays);
@@ -655,7 +638,6 @@ export function habitStats(
       };
     }),
     todayDate: todayKey,
-    cells,
     bars,
     streak,
     completedDays: [...byDate.keys()].filter(isComplete).length,

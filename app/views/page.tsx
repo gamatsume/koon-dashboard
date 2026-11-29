@@ -171,7 +171,7 @@ export default function ViewsPage() {
           <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
             <C>document</C> と <C>habit</C> は<strong>1枚ずつ出すカード</strong>です。カードの上の ‹ ›
             で前後のノートに送れ、一覧から選んで飛ぶこともできます。送る先はフォルダに実際にあるノートなので、
-            記録の無い日は飛ばされます。<C>habit</C> は推移タブのマス目を押しても、その日の記録へ飛べます。
+            記録の無い日は飛ばされます。<C>habit</C> は推移タブの暦の日を押しても、その日の記録へ飛べます。
           </p>
         </section>
 
@@ -306,8 +306,9 @@ export default function ViewsPage() {
                 <tr>
                   <td className={td}>推移</td>
                   <td className={td}>
-                    日ごとの積み上げ棒グラフ（直近30日）と、17週間のマス目。
-                    棒は1マスがタスク1つで、できたぶんだけ下から埋まります
+                    日ごとの積み上げ棒グラフ（直近30日）と、1か月ぶんの暦。
+                    棒は1マスがタスク1つで、できたぶんだけ下から埋まります。
+                    暦は全部できた日に ○、一部できた日に薄い ○ が付きます（月は送れます）
                   </td>
                 </tr>
                 <tr>

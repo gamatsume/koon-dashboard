@@ -21,6 +21,7 @@ export function PagerBar({
   onIndex,
   resetTo = 0,
   resetLabel,
+  unit = "ノート",
   children,
 }: {
   labels: string[];
@@ -29,6 +30,8 @@ export function PagerBar({
   /** 戻るボタンの行き先。習慣は今日、ドキュメントは最新 */
   resetTo?: number;
   resetLabel: string;
+  /** 何を送るのか。読み上げ用の名前にだけ使う */
+  unit?: string;
   /** 右端に添えるもの（達成数など） */
   children?: ReactNode;
 }) {
@@ -43,7 +46,7 @@ export function PagerBar({
         type="button"
         onClick={() => onIndex(index + 1)}
         disabled={index >= labels.length - 1}
-        aria-label="前のノート"
+        aria-label={`前の${unit}`}
         className={arrow}
       >
         ‹
@@ -51,7 +54,7 @@ export function PagerBar({
       <select
         value={index}
         onChange={(e) => onIndex(Number(e.target.value))}
-        aria-label="ノートを選ぶ"
+        aria-label={`${unit}を選ぶ`}
         className="max-w-48 rounded-sm border border-zinc-200 bg-white px-1.5 py-0.5 text-xs text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
       >
         {labels.map((label, i) => (
@@ -64,7 +67,7 @@ export function PagerBar({
         type="button"
         onClick={() => onIndex(index - 1)}
         disabled={index <= 0}
-        aria-label="次のノート"
+        aria-label={`次の${unit}`}
         className={arrow}
       >
         ›

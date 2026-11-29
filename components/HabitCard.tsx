@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { PagerBar } from "@/components/CardPager";
 // lib/dashboard.ts は fs を使うため、ここから値を import してはいけない（型だけ）
-import type { HabitCell, HabitDay, HabitEntry, HabitStats, HabitTask } from "@/lib/dashboard";
+import type { HabitDay, HabitEntry, HabitStats, HabitTask } from "@/lib/dashboard";
 
 /** 習慣カードの中身。タブで「今日 / 推移 / タスク別」を切り替える */
 
@@ -26,13 +26,6 @@ function fillClass(ratio: number): string {
   return "bg-zinc-200 dark:bg-zinc-700";
 }
 
-function cellClass(cell: HabitCell): string {
-  if (cell.future) return "bg-transparent";
-  // 記録の無い日も薄く塗る。塗らないと歯抜けに見えて暦として読めなくなる
-  if (!cell.day) return "bg-zinc-100 dark:bg-zinc-800/70";
-  return fillClass(cell.day.total > 0 ? cell.day.done / cell.day.total : 0);
-}
-
 function Summary({ stats }: { stats: HabitStats }) {
   const entries: [string, string][] = [
     ["連続", `${stats.streak}日`],
@@ -48,38 +41,6 @@ function Summary({ stats }: { stats: HabitStats }) {
         </div>
       ))}
     </dl>
-  );
-}
-
-/** マス目の暦。記録のある日は押すとその日の記録へ飛ぶ */
-function Grid({ cells, onPick }: { cells: HabitCell[][]; onPick: (date: string) => void }) {
-  return (
-    <div className="-mx-1 overflow-x-auto px-1">
-      <div className="flex gap-0.5">
-        {cells.map((week, w) => (
-          <div key={w} className="flex flex-col gap-0.5">
-            {week.map((cell) => {
-              const title = cell.day
-                ? `${cell.date} ${cell.day.done}/${cell.day.total}`
-                : `${cell.date} 記録なし`;
-              const box = `h-3 w-3 rounded-xs ${cellClass(cell)}`;
-              return cell.day ? (
-                <button
-                  key={cell.date}
-                  type="button"
-                  title={title}
-                  aria-label={title}
-                  onClick={() => onPick(cell.date)}
-                  className={`${box} transition hover:ring-2 hover:ring-zinc-400`}
-                />
-              ) : (
-                <div key={cell.date} title={title} className={box} />
-              );
-            })}
-          </div>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -168,24 +129,45 @@ function Tasks({ tasks, onPick }: { tasks: HabitTask[]; onPick: (text: string) =
 
 type HabitMonth = { month: string; done: number; appeared: number };
 
+/**
+ * 暦のマス1つの印。`full` は丸、`part` は薄い丸、`zero` は印なし。
+ * 記録も出番も無い日は Map に入れない（印なしと区別するため）。
+ */
+type Mark = "full" | "part" | "zero";
+
+/** 日ごとの印。その日の項目を全部できていれば `full`、一部なら `part` */
+function dayMarks(days: HabitEntry[]): Map<string, Mark> {
+  const marks = new Map<string, Mark>();
+  for (const day of days) {
+    const ratio = day.total > 0 ? day.done / day.total : 0;
+    marks.set(day.date, ratio >= 1 ? "full" : ratio > 0 ? "part" : "zero");
+  }
+  return marks;
+}
+
+/** 記録のある月。新しい月が先 */
+function monthsIn(days: HabitEntry[]): string[] {
+  return [...new Set(days.map((d) => d.date.slice(0, 7)))].sort((a, b) => b.localeCompare(a));
+}
+
 /** タスク1つの「出番のあった日 → できたか」。出番の無い日は入らない */
-function marksOf(days: HabitEntry[], text: string): Map<string, boolean> {
-  const marks = new Map<string, boolean>();
+function marksOf(days: HabitEntry[], text: string): Map<string, Mark> {
+  const marks = new Map<string, Mark>();
   for (const day of days) {
     const item = day.items.find((i) => i.text === text);
-    if (item) marks.set(day.date, item.done);
+    if (item) marks.set(day.date, item.done ? "full" : "zero");
   }
   return marks;
 }
 
 /** 月ごとにまとめる。新しい月が上 */
-function monthsOf(marks: Map<string, boolean>): HabitMonth[] {
+function monthsOf(marks: Map<string, Mark>): HabitMonth[] {
   const byMonth = new Map<string, HabitMonth>();
-  for (const [date, done] of marks) {
+  for (const [date, mark] of marks) {
     const month = date.slice(0, 7);
     const found = byMonth.get(month) ?? { month, done: 0, appeared: 0 };
     found.appeared++;
-    if (done) found.done++;
+    if (mark === "full") found.done++;
     byMonth.set(month, found);
   }
   return [...byMonth.values()].sort((a, b) => b.month.localeCompare(a.month));
@@ -193,22 +175,38 @@ function monthsOf(marks: Map<string, boolean>): HabitMonth[] {
 
 const WEEK_HEADS = ["月", "火", "水", "木", "金", "土", "日"];
 
+const MARK_TITLE: Record<Mark, string> = {
+  full: "できた",
+  part: "一部できた",
+  zero: "できなかった",
+};
+
 /**
  * 1か月ぶんの暦。できた日に ○ を置き、それ以外は日付を薄く出す。
  *
  * 日付の組み立てはローカル時刻の Date で行う。文字列から起こすと UTC 扱いになり、
  * 月のはじめの曜日が1日ずれることがあるため。
  */
-function MonthCalendar({ month, marks }: { month: string; marks: Map<string, boolean> }) {
+function MonthCalendar({
+  month,
+  marks,
+  onPick,
+}: {
+  month: string;
+  marks: Map<string, Mark>;
+  /** 渡すと、印のある日を押してその日の記録へ飛べる */
+  onPick?: (date: string) => void;
+}) {
   const [year, mon] = month.split("-").map(Number);
   // 月曜はじまりに合わせた先頭の空き
   const lead = (new Date(year, mon - 1, 1).getDay() + 6) % 7;
   const total = new Date(year, mon, 0).getDate();
+  const cell = "flex h-7 items-center justify-center text-xs";
 
   return (
     <div className="mt-1.5 grid grid-cols-7 text-center">
       {WEEK_HEADS.map((head) => (
-        <span key={head} className="flex h-5 items-center justify-center text-xs text-zinc-400">
+        <span key={head} className={`${cell} text-zinc-400`}>
           {head}
         </span>
       ))}
@@ -217,19 +215,39 @@ function MonthCalendar({ month, marks }: { month: string; marks: Map<string, boo
       ))}
       {Array.from({ length: total }, (_, i) => {
         const day = i + 1;
-        const done = marks.get(`${month}-${String(day).padStart(2, "0")}`);
-        return (
-          <span
+        const date = `${month}-${String(day).padStart(2, "0")}`;
+        const mark = marks.get(date);
+        const title = `${mon}月${day}日 ${mark ? MARK_TITLE[mark] : "記録なし"}`;
+        const body =
+          mark === "full" || mark === "part" ? (
+            // ○ の文字は小さいと線が細って消えるため、丸は CSS で描く
+            <span
+              className={`h-3 w-3 rounded-full border-2 ${
+                mark === "full"
+                  ? "border-zinc-700 dark:border-zinc-200"
+                  : "border-zinc-400 dark:border-zinc-500"
+              }`}
+            />
+          ) : (
+            <span className={mark ? "text-zinc-400" : "text-zinc-300 dark:text-zinc-700"}>
+              {day}
+            </span>
+          );
+
+        return onPick && mark ? (
+          <button
             key={day}
-            title={`${mon}月${day}日 ${done === undefined ? "出番なし" : done ? "できた" : "できなかった"}`}
-            className="flex h-5 items-center justify-center text-xs"
+            type="button"
+            title={title}
+            aria-label={title}
+            onClick={() => onPick(date)}
+            className={`${cell} rounded-sm transition hover:bg-zinc-100 dark:hover:bg-zinc-800`}
           >
-            {/* ○ の文字は小さいと線が細って消えるため、丸は CSS で描く */}
-            {done ? (
-              <span className="h-2.5 w-2.5 rounded-full border-2 border-zinc-700 dark:border-zinc-200" />
-            ) : (
-              <span className="text-zinc-300 dark:text-zinc-600">{day}</span>
-            )}
+            {body}
+          </button>
+        ) : (
+          <span key={day} title={title} className={cell}>
+            {body}
           </span>
         );
       })}
@@ -260,14 +278,16 @@ function TaskDetail({
 
   return (
     <>
+      {/* 文字だけだと戻る口だと気づけないので、枠と地色を付けてボタンらしく出す */}
       <button
         type="button"
         onClick={onBack}
-        className="-ml-2 rounded-full px-2 py-0.5 text-xs text-zinc-500 transition hover:bg-zinc-100 dark:hover:bg-zinc-800"
+        className="inline-flex items-center gap-1.5 rounded-full border border-zinc-300 bg-white px-3 py-1 text-sm text-zinc-700 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:border-zinc-500 dark:hover:bg-zinc-700"
       >
-        ‹ タスク別へ戻る
+        <span aria-hidden>←</span>
+        タスク別へ戻る
       </button>
-      <p className="mt-2 text-sm font-medium text-zinc-800 dark:text-zinc-200">{task.text}</p>
+      <p className="mt-3 text-sm font-medium text-zinc-800 dark:text-zinc-200">{task.text}</p>
       <dl className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm">
         {(
           [
@@ -324,13 +344,22 @@ export default function HabitCard({ stats }: { stats: HabitStats }) {
   // 今日が無いときは一番新しい記録を開く。カードが空のままになるのを避けるため
   const home = todayIndex < 0 ? 0 : todayIndex;
 
+  // 暦に出す月。新しい月が先なので 0 が最新
+  const months = monthsIn(days);
+
   const [tab, setTab] = useState<Tab>("today");
   const [at, setAt] = useState(home);
+  const [monthAt, setMonthAt] = useState(0);
   // 開いているタスクは名前で覚える。記録が変わって消えていたら一覧に戻す
   const [taskText, setTaskText] = useState<string | null>(null);
   const task = stats.tasks.find((t) => t.text === taskText) ?? null;
 
   const entry = days[Math.min(at, days.length - 1)] ?? null;
+
+  const month = months[Math.min(monthAt, months.length - 1)] ?? null;
+  const marks = dayMarks(days);
+  const inMonth = month ? days.filter((d) => d.date.startsWith(month)) : [];
+  const monthDone = inMonth.filter((d) => marks.get(d.date) === "full").length;
 
   /** マス目から日付を選ぶ。記録のある日しか押せない */
   function pick(date: string) {
@@ -370,6 +399,7 @@ export default function HabitCard({ stats }: { stats: HabitStats }) {
                 onIndex={setAt}
                 resetTo={home}
                 resetLabel={todayIndex < 0 ? "最新" : "今日"}
+                unit="日"
               >
                 <span className="text-zinc-500">
                   {entry.done}/{entry.total} 完了
@@ -411,8 +441,38 @@ export default function HabitCard({ stats }: { stats: HabitStats }) {
           <Summary stats={stats} />
           <p className="mt-4 mb-1 text-xs text-zinc-500">日ごとの達成（直近{stats.bars.length}日）</p>
           <Bars bars={stats.bars} />
-          <p className="mt-4 mb-1 text-xs text-zinc-500">カレンダー（押すとその日の記録へ）</p>
-          <Grid cells={stats.cells} onPick={pick} />
+          <p className="mt-4 mb-2 text-xs text-zinc-500">
+            カレンダー（○ が全部できた日、薄い ○ は一部。押すとその日の記録へ）
+          </p>
+          {month === null ? (
+            <p className={emptyText}>記録がありません</p>
+          ) : (
+            <>
+              {/* 月が1つしか無いと PagerBar は送り先が無いので出ない。
+                  そのときは月の名前が消えてしまうため、代わりの1行を出す */}
+              {months.length < 2 ? (
+                <p className="mb-3 flex justify-between text-xs text-zinc-500">
+                  <span>{monthLabel(month)}</span>
+                  <span>
+                    {monthDone}/{inMonth.length} 日
+                  </span>
+                </p>
+              ) : (
+                <PagerBar
+                  labels={months.map(monthLabel)}
+                  index={Math.min(monthAt, months.length - 1)}
+                  onIndex={setMonthAt}
+                  resetLabel={months[0] === todayDate.slice(0, 7) ? "今月" : "最新"}
+                  unit="月"
+                >
+                  <span className="text-zinc-500">
+                    {monthDone}/{inMonth.length} 日
+                  </span>
+                </PagerBar>
+              )}
+              <MonthCalendar month={month} marks={marks} onPick={pick} />
+            </>
+          )}
         </>
       )}
 

@@ -63,7 +63,7 @@ function category(view: ViewType, label: string, notes: DbNote[], width: Width =
 const ago = (days: number) => format(subDays(new Date(), days), "yyyy-MM-dd");
 
 /**
- * 見本の習慣ノート。今日から遡って作るので、マス目も連続日数も本物と同じ形で出る。
+ * 見本の習慣ノート。今日から遡って作るので、暦も連続日数も本物と同じ形で出る。
  * 並びは毎回同じにしたいので、乱数ではなく表で持つ。
  */
 function habitNotes(): DbNote[] {
