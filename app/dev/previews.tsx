@@ -4,16 +4,16 @@ import CardPager from "@/components/CardPager";
 import HabitCard from "@/components/HabitCard";
 import NoteView from "@/components/NoteView";
 import RefreshButton from "@/components/RefreshButton";
-import SortableGrid from "@/components/SortableGrid";
-import ThemeToggle from "@/components/ThemeToggle";
 import ViewCard from "@/components/ViewCard";
 import ViewSettingsBuilder from "@/components/ViewSettingsBuilder";
 import {
   type Category,
   type DbNote,
+  type Emphasis,
   type ViewType,
   type Width,
   VIEW_PICK_NOTE,
+  emphasisOptions,
   dayLabel,
   habitStats,
   viewOptions,
@@ -51,11 +51,25 @@ function note(fileName: string, title: string, content: string, extra: Partial<D
 }
 
 /** 見本のカード1枚ぶんの設定。`_view.md` を書いたのと同じ状態にする */
-function category(view: ViewType, label: string, notes: DbNote[], width: Width = 2): Category {
+function category(
+  view: ViewType,
+  label: string,
+  notes: DbNote[],
+  width: Width = 2,
+  emphasis: Emphasis = "default",
+): Category {
   return {
     folder: label,
     label,
-    settings: { view, hasSettingsFile: true, width, show: [], hidden: false, warnings: [] },
+    settings: {
+      view,
+      hasSettingsFile: true,
+      width,
+      emphasis,
+      show: [],
+      hidden: false,
+      warnings: [],
+    },
     notes,
   };
 }
@@ -110,18 +124,12 @@ const longNote = note("見本のノート", "見本のノート", [
 /** 送り操作の見本。中身は3日ぶんの短い文 */
 const pagerLabels = [0, 1, 2].map((i) => dayLabel(subDays(new Date(), i)));
 const pagerPages: ReactNode[] = pagerLabels.map((label) => (
-  <p key={label} className="text-sm text-zinc-700 dark:text-zinc-300">
+  <p key={label} className="text-nf-body-md text-nf-on-surface">
     {label} のページです。{DUMMY}
   </p>
 ));
 
 /** 並び替えの見本。本番の並びを上書きしないよう、保存先のキーを分けてある */
-const gridItems = [
-  { id: "見本1", label: "見本1", width: 2 as Width, node: <ViewCard category={category("feed", "見本1", feedNotes)} linkTitle={false} /> },
-  { id: "見本2", label: "見本2", width: 2 as Width, node: <ViewCard category={category("checklist", "見本2", checklistNotes)} linkTitle={false} /> },
-  { id: "見本3", label: "見本3", width: 2 as Width, node: <ViewCard category={category("note", "見本3", [longNote])} linkTitle={false} /> },
-];
-
 /**
  * 部品の名前 → 見本。ここに無い部品は見本なしで出る。
  * `note` は、その部品だけでは出せない理由を書く。
@@ -140,10 +148,12 @@ export const PREVIEWS: Record<string, { node?: ReactNode; note?: string }> = {
   },
   NoteView: { node: <NoteView note={longNote} /> },
   RefreshButton: { node: <RefreshButton /> },
-  SortableGrid: {
-    node: <SortableGrid items={gridItems} storageKey="koon-dashboard:dev-sample-order" />,
+  PageHeader: {
+    note:
+      "ページ全体の見出しなので、ここだけでは出せません。1ページに1つだけ置くものです" +
+      "（画面上端に貼り付き、その高さを他の部品に伝えます）。" +
+      "実物はこのページのいちばん上に出ています。",
   },
-  ThemeToggle: { node: <ThemeToggle /> },
   ViewCard: {
     node: (
       <div className="grid gap-4 sm:grid-cols-2">
@@ -153,6 +163,12 @@ export const PREVIEWS: Record<string, { node?: ReactNode; note?: string }> = {
     ),
   },
   ViewSettingsBuilder: {
-    node: <ViewSettingsBuilder views={viewOptions()} pickNote={VIEW_PICK_NOTE} />,
+    node: (
+      <ViewSettingsBuilder
+        views={viewOptions()}
+        emphases={emphasisOptions()}
+        pickNote={VIEW_PICK_NOTE}
+      />
+    ),
   },
 };

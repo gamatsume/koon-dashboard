@@ -1,7 +1,5 @@
-import Link from "next/link";
-import RefreshButton from "@/components/RefreshButton";
-import SortableGrid from "@/components/SortableGrid";
-import ThemeToggle from "@/components/ThemeToggle";
+import { DashboardGrid } from "@nature-fusion/design-system";
+import PageHeader from "@/components/PageHeader";
 import ViewCard from "@/components/ViewCard";
 import { listCategories, todayLabel } from "@/lib/dashboard";
 
@@ -13,46 +11,31 @@ export default function Dashboard() {
   const categories = listCategories();
 
   return (
-    <div className="min-h-screen bg-zinc-50 px-4 py-8 dark:bg-black sm:px-8">
-      <div className="mx-auto max-w-[1600px]">
-        <header className="mb-4 flex flex-wrap items-center gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-black dark:text-zinc-50">
-              ダッシュボード
-            </h1>
-            <p className="mt-0.5 text-sm text-zinc-500">{todayLabel()}</p>
-          </div>
-          <div className="ml-auto flex items-center gap-3">
-            <Link href="/views" className="text-sm text-zinc-500 hover:underline">
-              表示のしかた
-            </Link>
-            <Link href="/settings" className="text-sm text-zinc-500 hover:underline">
-              _view.md を作る
-            </Link>
-            <Link href="/dev" className="text-sm text-zinc-500 hover:underline">
-              コンポーネントリスト
-            </Link>
-            <ThemeToggle />
-            <RefreshButton />
-          </div>
-        </header>
-
+    <div className="min-h-screen">
+      <PageHeader
+        title="ダッシュボード"
+        subtitle={todayLabel()}
+        current="/"
+        refresh
+      />
+      <main className="page-width py-nf-component-xl">
         {categories.length === 0 ? (
-          <p className="text-sm text-zinc-500">
+          <p className="text-nf-body-sm text-nf-on-surface-variant">
             カードになるフォルダがありません。DB（<code>DASHBOARD_DB_PATH</code>
             ）の直下にフォルダを作り、<code>.md</code> を置いてください。
           </p>
         ) : (
-          <SortableGrid
+          <DashboardGrid
+            storageKey="koon-dashboard:card-order"
             items={categories.map((category) => ({
               id: category.folder,
               label: category.label,
-              width: category.settings.width,
+              span: category.settings.width,
               node: <ViewCard category={category} />,
             }))}
           />
         )}
-      </div>
+      </main>
     </div>
   );
 }

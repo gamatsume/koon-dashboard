@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import PageHeader from "@/components/PageHeader";
 import ViewCard from "@/components/ViewCard";
 import { decodeSegment, getCategory } from "@/lib/dashboard";
 
@@ -16,16 +16,11 @@ export default async function CategoryPage({
   if (!category) notFound();
 
   return (
-    <div className="min-h-screen bg-zinc-50 px-4 py-8 dark:bg-black sm:px-8">
-      <div className="mx-auto max-w-[1600px]">
-        <Link
-          href="/"
-          className="mb-6 inline-block text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-        >
-          ← ダッシュボードへ戻る
-        </Link>
+    <div className="min-h-screen">
+      <PageHeader title={category.label} />
+      <main className="page-width py-nf-component-xl">
         <ViewCard category={category} linkTitle={false} />
-      </div>
+      </main>
     </div>
   );
 }

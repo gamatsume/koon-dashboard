@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@plugin "@tailwindcss/typography";
 /* layer(components) に入れると、Tailwind のユーティリティが DS の CSS に勝つ */
 @import "@nature-fusion/design-system/styles.css" layer(components);
 @import "@nature-fusion/design-system/tailwind.css";
@@ -8,30 +7,30 @@
    Mode（明暗）は <html data-mode="light|dark">、Theme（配色）は <html data-theme="moss">。
    Mode の初期値は layout.tsx の modeScript が描画前に設定する。
 
-   color-scheme（スクロールバー・フォーム部品の地色）は DS の CSS が
-   [data-mode] に付けるので、ここには書かない。層の外に書くと常に勝ってしまう。 */
+   地色・文字色・color-scheme は DS の CSS が [data-mode] に付けるので、ここには書かない。
+   層の外に書くと常に勝ってしまい、Mode に追従しなくなる。 */
 @custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *));
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-:root[data-mode="dark"] {
-  --background: #0a0a0a;
-  --foreground: #ededed;
+/* AppHeader の内側と同じ幅・左右余白。ページ本体を見出しと揃えるために使う。
+   余白は画面幅で変わる（12 / 16 / 24px）ので、値ではなく DS の変数をそのまま読む。 */
+@utility page-width {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--nf-grid-max-width) + var(--nf-grid-margin) * 2);
+  margin-inline: auto;
+  padding-inline: var(--nf-grid-margin);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  /* DS は body に地色を当てないので、ページの地だけはここで決める。
+     値は書かず Theme の変数を読むので、Mode にも Theme にも追従する。 */
+  background: var(--nf-color-surface-container-low-fill);
+  color: var(--nf-color-surface-on-fill);
   /* layout.tsx で読み込んだ Geist。読めなかったときのために OS の既定も並べておく */
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }

@@ -5,6 +5,7 @@ Markdown ファイル群をデータソースとして読み込み、Next.js 製
 
 - **読むだけ**: アプリはファイルを読むだけで、書き込みは一切行いません。編集は普段お使いのエディタや Obsidian で行います。
 - **フレームワーク**: Next.js (App Router, TypeScript, Tailwind CSS v4)
+- **見た目**: [Nature Fusion デザインシステム](https://github.com/gamatsume/nature-fusion-design-system) の Theme `moss`。色・文字の大きさ・余白・角丸はすべてそちらが決めています
 - **Markdown 解析**: `gray-matter`（frontmatter）+ `react-markdown` / `remark-gfm`（表・チェックリスト）
 
 ---
@@ -74,6 +75,7 @@ Obsidian からも普通のノートとして編集できます。
 ---
 view: table
 width: 6
+emphasis: ふつう
 show:
   - plan
   - price
@@ -86,6 +88,7 @@ show:
 |---|---|---|
 | `view` | ビューの種類（下の表。日本語名でも可） | `note` |
 | `width` | カードの幅。1〜6（横は6列ぶん。6で横いっぱい） | 種類ごとの既定 |
+| `emphasis` | カードの目立たせ方。`目立たせる` / `ふつう` / `控えめ` | `ふつう` |
 | `show` | カードに出すプロパティ名のリスト | 出さない（`table` だけは全プロパティを列にする） |
 | `hidden` | `true` でカードを出さない | 出す |
 
@@ -226,13 +229,29 @@ components/
 ├── ViewCard.tsx          カード（ビューの種類ごとの表示）
 ├── NoteView.tsx          ノート1件の中身（単独ページとモーダルで共用）
 ├── Modal.tsx             モーダルの枠
-├── SortableGrid.tsx      カードの並び替え
 ├── ViewSettingsBuilder.tsx  _view.md の組み立て
-├── ThemeToggle.tsx       ライト／ダーク切り替え
+├── CardPager.tsx         1枚ずつ出すカードの送り操作
+├── HabitCard.tsx         習慣カード（今日／推移／タスク別）
+├── PageHeader.tsx        全ページ共通の見出し
 └── RefreshButton.tsx     再読み込みボタン
 dashboard.config.json     データの場所（dbPath）
 sample-db/                サンプルデータ（DASHBOARD_DB_PATH 未設定時に使用）
 ```
+
+---
+
+## 見た目
+
+色・文字の大きさ・余白・角丸は、このリポジトリでは決めていません。
+[Nature Fusion デザインシステム](https://github.com/gamatsume/nature-fusion-design-system) の
+Theme `moss`（ダッシュボード向けに本文 14px・余白 4px 刻みの詰まった設計）を読み込んでいます。
+
+- クラス名はすべて `nf-` で始まります（`bg-nf-surface`、`rounded-nf-card` など）。
+  Tailwind の既定（`text-sm`・`zinc-*` など）は書き換えていません。
+- 明暗は `<html data-mode="light|dark">`、配色は `<html data-theme="moss">` で決まります。
+  **アプリ側に `dark:` の書き分けはありません。** 色はトークンが明暗に追従します。
+- どんな名前が用意されていて、どこで何回使っているかは、アプリ内の
+  **コンポーネントリスト**（`/dev`）で一覧できます。
 
 ---
 

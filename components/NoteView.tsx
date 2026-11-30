@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
+import { Prose } from "@nature-fusion/design-system";
 import remarkGfm from "remark-gfm";
 import { type DbNote, categoryHref, formatValue } from "@/lib/dashboard";
 
@@ -15,35 +16,37 @@ export default function NoteView({ note }: { note: DbNote }) {
 
   return (
     <>
-      <p className="mb-1 text-xs text-zinc-500">
+      <p className="mb-nf-component-xs text-nf-body-sm text-nf-on-surface-variant">
         <Link href={categoryHref(note.folder)} className="hover:underline">
           {note.folder}
         </Link>
       </p>
-      <h1 className="text-xl font-semibold text-black dark:text-zinc-50">{note.title}</h1>
+      <h1 className="text-nf-title-lg text-nf-on-surface">{note.title}</h1>
       {note.dateLabel && (
-        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-500">{note.dateLabel}</p>
+        <p className="mt-nf-component-xs text-nf-body-sm text-nf-on-surface-variant">
+          {note.dateLabel}
+        </p>
       )}
       {note.broken && (
-        <p className="mt-2 rounded-sm bg-amber-50 px-2 py-1 text-xs text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+        <p className="mt-nf-component-s rounded-nf-inner bg-nf-warning-container px-nf-component-s py-nf-component-xs text-nf-body-sm text-nf-on-warning-container">
           メタデータの解析に失敗したため、本文をそのまま表示しています。
         </p>
       )}
 
       {properties.length > 0 && (
-        <dl className="mt-4 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 rounded-lg bg-zinc-50 px-3 py-2 text-xs dark:bg-zinc-800/50">
+        <dl className="mt-nf-component-xl grid grid-cols-[max-content_1fr] gap-x-nf-component-l gap-y-nf-component-xs rounded-nf-control bg-nf-surface-container-low px-nf-component-m py-nf-component-s text-nf-body-sm">
           {properties.map(({ key, value }) => (
             <div key={key} className="contents">
-              <dt className="font-mono text-zinc-500">{key}</dt>
-              <dd className="break-words text-zinc-700 dark:text-zinc-300">{value}</dd>
+              <dt className="font-mono text-nf-on-surface-variant">{key}</dt>
+              <dd className="break-words text-nf-on-surface">{value}</dd>
             </div>
           ))}
         </dl>
       )}
 
-      <div className="prose prose-zinc mt-6 max-w-none dark:prose-invert prose-a:text-blue-600 dark:prose-a:text-blue-400">
+      <Prose className="mt-nf-component-xl">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>{note.content}</ReactMarkdown>
-      </div>
+      </Prose>
     </>
   );
 }

@@ -51,12 +51,12 @@ export default function Modal({ children }: { children: ReactNode }) {
         }}
         className="flex min-h-full justify-center p-4 sm:p-8"
       >
-        <div className="relative h-max w-full max-w-2xl rounded-xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="relative h-max w-full max-w-2xl rounded-nf-card border border-nf-outline-variant bg-nf-surface p-nf-component-xl shadow-nf-level2">
           <button
             type="button"
             onClick={close}
             aria-label="閉じる"
-            className="absolute right-3 top-3 rounded-sm px-2 py-0.5 text-sm text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
+            className="absolute right-3 top-3 rounded-nf-inner px-nf-component-s py-nf-4xs text-nf-body-md text-nf-on-surface-variant transition hover:bg-nf-surface-container hover:text-nf-on-surface"
           >
             ✕
           </button>

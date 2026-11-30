@@ -35,25 +35,35 @@ export type Route = {
 
 export type Package = { name: string; version: string; dev: boolean; note: string };
 
-/** 使っているクラス1つぶん。`value` は Tailwind の既定値を引いたもの */
-export type StyleUse = { name: string; value: string; count: number };
-
-/** 色1つぶん。同じ色を文字にも背景にも使うので、役割をまとめて持つ */
-export type ColorUse = { name: string; value: string; count: number; roles: string[] };
-
-/** 余白の段1つぶん。`p-2` と `mt-2` は同じ段なので、まとめて数える */
-export type SpacingStep = { step: string; value: string; count: number; props: string[] };
+/**
+ * デザイントークン1つぶん。
+ *
+ * 見た目の値はデザインシステム（Nature Fusion）が決めているので、
+ * 名前と値はそちらから読む。`count` と `roles` はこのアプリ側の使い方。
+ */
+export type TokenUse = {
+  /** トークン名。`nf-surface` のように、クラス名の後半にあたる部分 */
+  name: string;
+  /** ライトのときの値 */
+  light: string;
+  /** ダークのときの値。明暗で変わらないものは light と同じ */
+  dark: string;
+  /** このアプリのソースに出てくる回数。0 なら用意されているが未使用 */
+  count: number;
+  /** どの使い方で出てくるか。`bg` `text` `border` など */
+  roles: string[];
+};
 
 export type Styles = {
+  /** 使っている Theme の名前。`<html data-theme>` に入っているもの */
+  theme: string;
   /** body に当たっている font-family。globals.css に書いてあるものそのまま */
   bodyFont: string;
-  text: StyleUse[];
-  weight: StyleUse[];
-  /** 字間・行間など、大きさと太さ以外の文字まわり */
-  otherText: StyleUse[];
-  colors: ColorUse[];
-  spacing: SpacingStep[];
-  radius: StyleUse[];
+  colors: TokenUse[];
+  text: TokenUse[];
+  spacing: TokenUse[];
+  radius: TokenUse[];
+  shadow: TokenUse[];
 };
 
 export type DevInfo = {
@@ -225,259 +235,186 @@ export function devInfo(): DevInfo {
 /* ========== 使っている Style ========== */
 
 /**
- * Tailwind の既定値は `node_modules/tailwindcss/theme.css` に書いてある。
- * 作った CSS からは「使った分」しか出てこないので、元のほうを読む。
+ * 見た目の値はこのアプリでは決めていない。Nature Fusion の Theme（moss）が持っている。
+ * ここではその定義を読んで、「どんな名前が用意されていて、どこで使っているか」を出す。
+ *
+ * 以前はソースに書かれた Tailwind のクラス名を数えていたが、
+ * トークンに寄せたあとは数えても実態が出ないため、定義のほうを読む形に変えた。
  */
-function themeValues(root: string): Map<string, string> {
-  const values = new Map<string, string>();
+
+const DS_DIR = "node_modules/@nature-fusion/design-system/dist";
+
+/** `<html data-theme>` に入れている Theme。layout.tsx に書いてあるものを読む */
+function themeName(root: string): string {
   try {
-    const css = fs.readFileSync(path.join(root, "node_modules/tailwindcss/theme.css"), "utf-8");
-    for (const m of css.matchAll(/^\s*(--[a-z0-9-]+):\s*([^;]+);/gim)) {
-      values.set(m[1], m[2].trim());
-    }
+    const layout = fs.readFileSync(path.join(root, "app/layout.tsx"), "utf-8");
+    return layout.match(/data-theme="([a-z]+)"/)?.[1] ?? "";
   } catch {
-    // 読めなければ値なしで名前だけ出す
+    return "";
   }
-  return values;
 }
 
-/** 並べ替えに使う px の数。`0.75rem（12px）` からも `11px（直書き）` からも拾う */
-function pxOf(value: string): number {
-  const inner = value.match(/（([\d.]+)px）/);
-  if (inner) return Number(inner[1]);
-  const plain = value.match(/^([\d.]+)px/);
-  return plain ? Number(plain[1]) : 0;
+/** `--x: value;` をすべて拾う。同じ名前が後から出たら、後のほうが勝つ */
+function declarations(css: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const m of css.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;}]+)[;}]/gi)) {
+    out.set(m[1], m[2].trim());
+  }
+  return out;
 }
 
-/** `0.75rem` を `0.75rem（12px）` のように読みやすくする */
-function withPx(value: string): string {
-  const m = value.match(/^(-?[\d.]+)rem$/);
+/** セレクタに `pattern` を含むブロックの中身だけを取り出す */
+function blocksMatching(css: string, pattern: RegExp): string {
+  let out = "";
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (pattern.test(m[1])) out += m[2] + "\n";
+  }
+  return out;
+}
+
+/** `var(--x)` をたどって実際の値にする。たどれないものはそのまま返す */
+function resolve(value: string, vars: Map<string, string>, depth = 0): string {
+  if (depth > 10) return value;
+  const m = value.match(/^var\((--[a-z0-9-]+)(?:,\s*([^)]+))?\)$/i);
   if (!m) return value;
-  const px = Number(m[1]) * 16;
-  return `${value}（${Number(px.toFixed(2))}px）`;
+  const found = vars.get(m[1]);
+  if (found === undefined) return m[2]?.trim() ?? value;
+  return resolve(found, vars, depth + 1);
 }
 
 /**
  * コメントを落とす。
- *
  * このファイル自身のように、説明の中にクラス名を書いていることがある。
- * それを数えてしまうと、使っていないクラスが一覧に出る。
+ * それを数えてしまうと、使っていないトークンが「使用中」に出る。
  * `//` は `https://` を壊さないよう、直前が `:` でないときだけ落とす。
  */
 function withoutComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 }
 
-/**
- * ソースの中のクラス名を数える。
- *
- * クラス名は文字列の中にしか出てこないので、まず文字列を取り出してから空白で切る。
- * 日本語の本文なども混ざるが、この後の判定で落ちる。
- * `dark:` や `hover:` のような変種は外し、元のクラスとして数える。
- */
-function classCounts(sources: string[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const raw of sources) {
-    const source = withoutComments(raw);
-    for (const m of source.matchAll(/"([^"\\\n]*)"|'([^'\\\n]*)'|`([^`\\]*)`/g)) {
-      const text = m[1] ?? m[2] ?? m[3] ?? "";
-      for (const raw of text.split(/\s+/)) {
-        if (!raw) continue;
-        const name = raw.split(":").pop() ?? "";
-        if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
-      }
-    }
-  }
-  return counts;
-}
-
-const TEXT_SIZES = ["xs", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl", "5xl"];
-const WEIGHTS = [
-  "thin", "extralight", "light", "normal", "medium", "semibold", "bold", "extrabold", "black",
-];
-const RADII = ["none", "xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "full"];
-
-/** 余白を書けるプロパティ。`p-2` の `p` の部分 */
-const SPACING_PROPS: Record<string, string> = {
-  p: "内側",
-  px: "内側(左右)",
-  py: "内側(上下)",
-  pt: "内側(上)",
-  pb: "内側(下)",
-  pl: "内側(左)",
-  pr: "内側(右)",
-  m: "外側",
-  mx: "外側(左右)",
-  my: "外側(上下)",
-  mt: "外側(上)",
-  mb: "外側(下)",
-  ml: "外側(左)",
-  mr: "外側(右)",
-  gap: "すきま",
-  "gap-x": "すきま(横)",
-  "gap-y": "すきま(縦)",
-  "space-x": "並びの間(横)",
-  "space-y": "並びの間(縦)",
-};
-
-/** 色を書けるプロパティ。`text-zinc-500` の `text` の部分 */
-const COLOR_PROPS: Record<string, string> = {
-  text: "文字",
-  bg: "背景",
-  border: "枠",
-  ring: "輪郭",
-  divide: "仕切り線",
-  outline: "外枠",
-  decoration: "下線",
-  fill: "図形の塗り",
-  stroke: "図形の線",
-  shadow: "影",
-  placeholder: "下書きの文字",
-  accent: "入力部品",
-  caret: "入力のカーソル",
-};
-
-/** 名前のつかない色。theme.css には載っていない */
-const PLAIN_COLORS: Record<string, string> = {
-  black: "#000",
-  white: "#fff",
-  transparent: "透明",
-  current: "文字色と同じ",
-  inherit: "親と同じ",
+/** Tailwind の名前空間 → そのトークンが使える接頭辞 */
+const UTILITY_PREFIXES: Record<string, string[]> = {
+  color: ["bg", "text", "border", "divide", "ring", "fill", "stroke", "outline", "shadow"],
+  spacing: [
+    "p", "px", "py", "pt", "pb", "pl", "pr",
+    "m", "mx", "my", "mt", "mb", "ml", "mr",
+    "gap", "gap-x", "gap-y", "space-x", "space-y",
+    "w", "h", "size", "min-w", "min-h", "max-w", "max-h",
+  ],
+  text: ["text"],
+  radius: ["rounded"],
+  shadow: ["shadow"],
+  tracking: ["tracking"],
+  leading: ["leading"],
+  container: ["max-w"],
+  font: ["font"],
 };
 
 function emptyStyles(): Styles {
-  return { bodyFont: "", text: [], weight: [], otherText: [], colors: [], spacing: [], radius: [] };
+  return { theme: "", bodyFont: "", colors: [], text: [], spacing: [], radius: [], shadow: [] };
 }
 
-/** 使っている順ではなく、小さい順・濃い順に並べたいので、並べ方を名前ごとに決める */
-function byIndex(order: string[]) {
-  return (a: { name: string }, b: { name: string }) =>
-    order.indexOf(a.name) - order.indexOf(b.name);
+/** `#AABBCC` は見やすいよう大文字に揃える。それ以外はそのまま */
+function tidy(value: string): string {
+  return /^#[0-9a-f]{3,8}$/i.test(value) ? value.toUpperCase() : value;
 }
 
+/**
+ * デザインシステムのトークンを読み、このアプリでの使われ方を添えて返す。
+ *
+ * 値は Theme（moss）のライト・ダークそれぞれで解決する。
+ * 読めないとき（配った後のサーバーなど）は空を返し、画面側で出し分ける。
+ */
 export function styleInfo(root: string, sources: string[]): Styles {
-  const theme = themeValues(root);
-  const counts = classCounts(sources);
-  const styles = emptyStyles();
+  const theme = themeName(root);
 
-  // body の font-family。Tailwind ではなく素の CSS で当たっている
+  let bridge = "";
+  let tokens = "";
+  try {
+    bridge = fs.readFileSync(path.join(root, DS_DIR, "tailwind.css"), "utf-8");
+    tokens = fs.readFileSync(path.join(root, DS_DIR, "tokens.css"), "utf-8");
+  } catch {
+    return emptyStyles();
+  }
+
+  // 明暗で変わらないもの（参照色・余白・角丸など）と、Mode ごとに変わるもの
+  const themeSelector = theme ? new RegExp(`data-theme="${theme}"`) : /:root/;
+  const base = declarations(
+    blocksMatching(tokens, /^[^@]*:root(?![^,{]*data-mode)/) +
+      blocksMatching(tokens, new RegExp(`${themeSelector.source}(?![^,{]*data-mode)`)),
+  );
+  const forMode = (mode: "light" | "dark") => {
+    const vars = new Map(base);
+    for (const [k, v] of declarations(
+      blocksMatching(tokens, new RegExp(`${themeSelector.source}[^,{]*data-mode="${mode}"`)),
+    )) {
+      vars.set(k, v);
+    }
+    return vars;
+  };
+  const light = forMode("light");
+  const dark = forMode("dark");
+
+  // このアプリのソースでの使われ方を数える
+  const roles = new Map<string, Map<string, number>>();
+  const text = sources.map(withoutComments).join("\n");
+  for (const m of text.matchAll(
+    /(?<![\w$-])(?:[a-z-]+:)*([a-z]+(?:-[a-z]+)*)-(nf-[a-z0-9-]+)(?![\w-])/g,
+  )) {
+    const [, util, name] = m;
+    const byUtil = roles.get(name) ?? new Map<string, number>();
+    byUtil.set(util, (byUtil.get(util) ?? 0) + 1);
+    roles.set(name, byUtil);
+  }
+
+  const groups: Record<string, TokenUse[]> = {
+    color: [], text: [], spacing: [], radius: [], shadow: [],
+  };
+
+  // `@theme inline` の中だけを見る。ここに出ている名前がそのままクラス名になる
+  const theme_block = bridge.match(/@theme inline \{([\s\S]*?)\n\}/)?.[1] ?? "";
+  for (const m of theme_block.matchAll(/--([a-z]+(?:-[a-z]+)*)-(nf-[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
+    const [, space, name, source] = m;
+    if (!(space in groups)) continue;
+    // `--text-nf-body-md--line-height` のような付帯の指定。
+    // 名前そのものではないので、別の段として並べない。
+    if (name.includes("--")) continue;
+
+    const used = roles.get(name);
+    const prefixes = UTILITY_PREFIXES[space] ?? [];
+    groups[space].push({
+      name,
+      light: tidy(resolve(source.trim(), light)),
+      dark: tidy(resolve(source.trim(), dark)),
+      count: used ? [...used.values()].reduce((a, b) => a + b, 0) : 0,
+      roles: used
+        ? [...used.keys()].filter((util) => prefixes.includes(util)).sort()
+        : [],
+    });
+  }
+
+  // 使っているものを先に、同じ回数なら名前の順に
+  const sorted = (list: TokenUse[]) =>
+    list.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+  return {
+    theme,
+    bodyFont: bodyFont(root),
+    colors: sorted(groups.color),
+    text: sorted(groups.text),
+    spacing: sorted(groups.spacing),
+    radius: sorted(groups.radius),
+    shadow: sorted(groups.shadow),
+  };
+}
+
+/** globals.css の body に書いてある font-family */
+function bodyFont(root: string): string {
   try {
     const css = fs.readFileSync(path.join(root, "app/globals.css"), "utf-8");
-    styles.bodyFont = css.match(/body\s*\{[^}]*font-family:\s*([^;]+);/)?.[1].trim() ?? "";
+    const body = css.match(/\bbody\s*\{([\s\S]*?)\}/)?.[1] ?? "";
+    return body.match(/font-family:\s*([^;]+);/)?.[1].trim() ?? "";
   } catch {
-    // 読めなければ空のまま
+    return "";
   }
-
-  const colors = new Map<string, ColorUse>();
-  const spacing = new Map<string, SpacingStep>();
-
-  for (const [name, count] of counts) {
-    // 文字の大きさ。`text-[11px]` のような直書きもそのまま拾う
-    const size = name.match(/^text-(.+)$/)?.[1];
-    if (size && TEXT_SIZES.includes(size)) {
-      styles.text.push({ name, value: withPx(theme.get(`--text-${size}`) ?? ""), count });
-      continue;
-    }
-    const sizePx = name.match(/^text-\[(\d+px)\]$/);
-    if (sizePx) {
-      styles.text.push({ name, value: `${sizePx[1]}（直書き）`, count });
-      continue;
-    }
-
-    const weight = name.match(/^font-(.+)$/)?.[1];
-    if (weight && WEIGHTS.includes(weight)) {
-      styles.weight.push({ name, value: theme.get(`--font-weight-${weight}`) ?? "", count });
-      continue;
-    }
-
-    // 字間・行間。`leading-6` のような数字は余白と同じ段で、theme.css には載っていない
-    const spaced = name.match(/^(tracking|leading)-(.+)$/);
-    if (spaced) {
-      const [, kind, key] = spaced;
-      const steps = key.match(/^\d+(?:\.\d+)?$/);
-      const value = steps
-        ? withPx(`${Number(steps[0]) * parseFloat(theme.get("--spacing") ?? "0.25rem")}rem`)
-        : key === "none" && kind === "leading"
-          ? "1"
-          : (theme.get(`--${kind}-${key}`) ?? "");
-      if (value) {
-        styles.otherText.push({ name, value, count });
-        continue;
-      }
-    }
-
-    // 角丸。`rounded-t-lg` のような向き付きも、大きさでまとめる
-    const radius = name.match(/^rounded(?:-(?:t|b|l|r|s|e|tl|tr|bl|br|ss|se|es|ee))?(?:-(.+))?$/);
-    if (radius) {
-      // `rounded` だけのときは sm と同じ大きさ
-      const key = radius[1] ?? "sm";
-      const direct = key.match(/^\[(\d+px)\]$/);
-      if (RADII.includes(key) || direct) {
-        const value = direct
-          ? `${direct[1]}（直書き）`
-          : key === "full"
-            ? "まるく（半分の高さ）"
-            : key === "none"
-              ? "0px"
-              : withPx(theme.get(`--radius-${key}`) ?? "");
-        styles.radius.push({ name, value, count });
-        continue;
-      }
-    }
-
-    // 余白。段（数字）ごとにまとめる
-    const space = name.match(/^(p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|gap-x|gap-y|space-x|space-y)-(\d+(?:\.\d+)?|px)$/);
-    if (space) {
-      const [, prop, step] = space;
-      const base = theme.get("--spacing") ?? "0.25rem";
-      const value =
-        step === "px" ? "1px" : withPx(`${Number((Number(step) * parseFloat(base)).toFixed(4))}rem`);
-      const found = spacing.get(step) ?? { step, value, count: 0, props: [] };
-      found.count += count;
-      const label = SPACING_PROPS[prop];
-      if (label && !found.props.includes(label)) found.props.push(label);
-      spacing.set(step, found);
-      continue;
-    }
-
-    // 色。`bg-amber-900/30` のような透明度つきは、元の色としてまとめる
-    const color = name.match(/^([a-z]+)-([a-z]+)(?:-(\d{2,3}))?(?:\/\d+)?$/);
-    if (color) {
-      const [, prop, family, shade] = color;
-      const role = COLOR_PROPS[prop];
-      if (!role) continue;
-      const key = shade ? `${family}-${shade}` : family;
-      const value = shade ? (theme.get(`--color-${key}`) ?? "") : (PLAIN_COLORS[family] ?? "");
-      if (!value) continue; // 色ではないもの（`border-collapse` など）を落とす
-      const found = colors.get(key) ?? { name: key, value, count: 0, roles: [] };
-      found.count += count;
-      if (!found.roles.includes(role)) found.roles.push(role);
-      colors.set(key, found);
-    }
-  }
-
-  styles.text.sort((a, b) => pxOf(a.value) - pxOf(b.value));
-  styles.weight.sort(byIndex(WEIGHTS.map((w) => `font-${w}`)));
-  styles.otherText.sort((a, b) => a.name.localeCompare(b.name));
-  // 角丸は小さい順。`rounded-full` は px にならないので最後に置く
-  const radiusOrder = (value: string) => (value.startsWith("まるく") ? Infinity : pxOf(value));
-  styles.radius.sort((a, b) => radiusOrder(a.value) - radiusOrder(b.value));
-  styles.spacing = [...spacing.values()].sort(
-    (a, b) => (a.step === "px" ? 0.1 : Number(a.step)) - (b.step === "px" ? 0.1 : Number(b.step)),
-  );
-  // 色は、同じ系統をまとめて濃い順に。よく使う系統が先に来るよう、使った回数で系統を並べる
-  const familyCount = new Map<string, number>();
-  for (const c of colors.values()) {
-    const family = c.name.replace(/-\d+$/, "");
-    familyCount.set(family, (familyCount.get(family) ?? 0) + c.count);
-  }
-  styles.colors = [...colors.values()].sort((a, b) => {
-    const fa = a.name.replace(/-\d+$/, "");
-    const fb = b.name.replace(/-\d+$/, "");
-    if (fa !== fb) return (familyCount.get(fb) ?? 0) - (familyCount.get(fa) ?? 0);
-    return Number(a.name.split("-")[1] ?? 0) - Number(b.name.split("-")[1] ?? 0);
-  });
-
-  return styles;
 }

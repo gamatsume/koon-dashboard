@@ -373,10 +373,40 @@ export function getDbNoteBySlug(parts: string[]): DbNote | null {
 
 /* ========== カテゴリ(フォルダ = カード) ========== */
 
+/**
+ * カードの目立たせ方。毎朝まず見るものと、置いてあるだけのものを見分けられるようにする。
+ * 書かなければ「ふつう」。
+ */
+export type Emphasis = "primary" | "default" | "quiet";
+
+/**
+ * `emphasis:` に書ける値と、画面に出す説明。先頭が代表の名前。
+ *
+ * 「表示のしかた」ページと設定画面は、どちらもここを読む。
+ * 挙動を変えたらここも直すこと。説明が実装とずれると、どちらのページも嘘になる。
+ */
+const EMPHASES: Record<Emphasis, { aliases: string[]; note: string }> = {
+  primary: { aliases: ["目立たせる", "強", "primary"], note: "緑の線が付き、見出しが大きくなる" },
+  default: { aliases: ["ふつう", "標準", "default"], note: "枠のあるふつうのカード" },
+  quiet: { aliases: ["控えめ", "弱", "quiet"], note: "枠が消え、見出しが小さくなる" },
+};
+
+export type EmphasisOption = { value: Emphasis; label: string; note: string };
+
+/** 「表示のしかた」ページと設定画面に出す、目立たせ方の一覧 */
+export function emphasisOptions(): EmphasisOption[] {
+  return (Object.keys(EMPHASES) as Emphasis[]).map((value) => ({
+    value,
+    label: EMPHASES[value].aliases[0],
+    note: EMPHASES[value].note,
+  }));
+}
+
 export type ViewSettings = {
   view: ViewType;
   hasSettingsFile: boolean;
   width: Width;
+  emphasis: Emphasis;
   show: string[];
   hidden: boolean;
   warnings: string[];
@@ -392,6 +422,14 @@ export type Category = {
 function toWidth(value: unknown): Width | null {
   const n = Number(value);
   return Number.isInteger(n) && n >= 1 && n <= 6 ? (n as Width) : null;
+}
+
+function toEmphasis(value: unknown): Emphasis | null {
+  const v = String(value).trim().toLowerCase();
+  for (const key of Object.keys(EMPHASES) as Emphasis[]) {
+    if (EMPHASES[key].aliases.some((alias) => alias.toLowerCase() === v)) return key;
+  }
+  return null;
 }
 
 function toStringList(value: unknown): string[] {
@@ -410,6 +448,7 @@ function readViewSettings(dir: string): ViewSettings {
     view: "note",
     hasSettingsFile: false,
     width: VIEWS.note.defaultWidth,
+    emphasis: "default",
     show: [],
     hidden: false,
     warnings: [],
@@ -445,12 +484,31 @@ function readViewSettings(dir: string): ViewSettings {
     else warnings.push(`width は 1〜6 で指定してください（「${formatValue(meta.width)}」は無視しました）。`);
   }
 
+  let emphasis: Emphasis = "default";
+  if (meta.emphasis != null && meta.emphasis !== "") {
+    const e = toEmphasis(meta.emphasis);
+    if (e) emphasis = e;
+    else
+      warnings.push(
+        `emphasis は ${emphasisOptions().map((e) => e.label).join(" / ")} ` +
+          `のどれかで指定してください（「${formatValue(meta.emphasis)}」は無視しました）。`,
+      );
+  }
+
   const show = toStringList(meta.show);
   if (view === "checklist" && show.length > 0) {
     warnings.push("チェックリストでは show は使えません。");
   }
 
-  return { view, hasSettingsFile: true, width, show, hidden: meta.hidden === true, warnings };
+  return {
+    view,
+    hasSettingsFile: true,
+    width,
+    emphasis,
+    show,
+    hidden: meta.hidden === true,
+    warnings,
+  };
 }
 
 function isCategoryFolderName(name: string): boolean {

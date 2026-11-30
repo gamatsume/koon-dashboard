@@ -1,5 +1,6 @@
 ---
 view: quote
+emphasis: 控えめ
 ---
 
 このノートは koon-dashboard の表示設定です。ダッシュボードのカードには出ません。

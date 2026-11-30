@@ -11,7 +11,7 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@nature-fusion/design-system": "github:gamatsume/nature-fusion-design-system#fcc14ed38b11da19a71195eedae9a4fccd6735ae",
+    "@nature-fusion/design-system": "github:gamatsume/nature-fusion-design-system#6d5695f25ad54d0506da36bc0ca0e4d03fc43e94",
     "date-fns": "^4.4.0",
     "gray-matter": "^4.0.3",
     "next": "16.2.12",
@@ -22,7 +22,6 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
-    "@tailwindcss/typography": "^0.5.20",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

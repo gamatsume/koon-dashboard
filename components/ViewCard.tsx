@@ -1,6 +1,17 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
+import {
+  Badge,
+  Checklist,
+  ChecklistItem,
+  EmptyState,
+  MetaLine,
+  Panel,
+  Prose,
+  Table,
+  Tag,
+} from "@nature-fusion/design-system";
 import CardPager from "@/components/CardPager";
 import HabitCard from "@/components/HabitCard";
 import remarkGfm from "remark-gfm";
@@ -21,17 +32,13 @@ import {
 /**
  * フォルダ1つ分のカード。見出しはフォルダ名、中身は `_view.md` の view で決まる。
  *
- * ビューの種類ごとの出し分けはここに集まっている。ファイルを読むのはサーバー側なので、
+ * 枠・見出し・空のときの出し方は Nature Fusion の Panel に任せる。
+ * ビューの種類ごとの出し分けだけがここに集まっている。ファイルを読むのはサーバー側なので、
  * 動きのいる部分（送り操作・タブ）だけを client の部品に渡す。
  */
 
-// 高さは中身なりにする（グリッド側で詰めるため、行いっぱいに伸ばさない）
-const card =
-  "rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900";
-const cardTitle = "text-sm font-semibold tracking-wide text-zinc-500 dark:text-zinc-400";
-const emptyText = "text-sm text-zinc-400";
-const internalTitle = "font-medium text-zinc-800 hover:underline dark:text-zinc-200";
-const externalTitle = "font-medium text-blue-600 hover:underline dark:text-blue-400";
+const internalTitle = "font-medium text-nf-on-surface hover:underline";
+const externalTitle = "font-medium text-nf-primary underline";
 
 /** url があれば外部リンク、無ければノートの詳細ページへ */
 function NoteTitle({ note }: { note: DbNote }) {
@@ -47,9 +54,14 @@ function NoteTitle({ note }: { note: DbNote }) {
 }
 
 /** 出どころ・日付の1行 */
-function MetaLine({ note }: { note: DbNote }) {
-  const text = [note.source, note.dateLabel].filter(Boolean).join(" · ");
-  return text ? <p className="mt-0.5 text-xs text-zinc-500">{text}</p> : null;
+function NoteMeta({ note }: { note: DbNote }) {
+  if (!note.source && !note.dateLabel) return null;
+  return (
+    <MetaLine>
+      {note.source}
+      {note.dateLabel}
+    </MetaLine>
+  );
 }
 
 /** 設定ノートの show に書いたプロパティ */
@@ -57,76 +69,63 @@ function ShownProperties({ note, show }: { note: DbNote; show: string[] }) {
   const entries = shownProperties(note, show);
   if (entries.length === 0) return null;
   return (
-    <dl className="mt-1 flex flex-wrap gap-1.5">
+    <div className="mt-nf-component-xs flex flex-wrap gap-nf-component-xs">
       {entries.map(({ key, value }) => (
-        <div
-          key={key}
-          className="flex gap-1 rounded-sm bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
-        >
-          <dt className="text-zinc-400 dark:text-zinc-500">{key}</dt>
-          <dd>{value}</dd>
-        </div>
+        <Tag key={key} label={key}>
+          {value}
+        </Tag>
       ))}
-    </dl>
+    </div>
   );
 }
 
-/** チェック項目の一覧。チェックリストと習慣で共有する */
-function ChecklistItems({ items }: { items: { text: string; done: boolean }[] }) {
-  return (
-    <ul className="space-y-1.5">
-      {items.map((item, i) => (
-        <li key={i} className="flex items-start gap-2 text-sm">
-          <span aria-hidden className="mt-0.5">
-            {item.done ? "☑" : "☐"}
-          </span>
-          <span
-            className={
-              item.done
-                ? "text-zinc-400 line-through dark:text-zinc-600"
-                : "text-zinc-800 dark:text-zinc-200"
-            }
-          >
-            {item.text}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
+/** 期限までの日数。今日のものだけ色を変える */
 function daysBadge(daysLeft: number | null) {
-  if (daysLeft === null) return <span className="shrink-0 text-xs text-zinc-400">日付なし</span>;
-  if (daysLeft === 0)
-    return (
-      <span className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/40 dark:text-red-300">
-        今日
-      </span>
-    );
+  if (daysLeft === null)
+    return <span className="shrink-0 text-nf-body-sm text-nf-on-surface-variant">日付なし</span>;
+  if (daysLeft === 0) return <Badge tone="error">今日</Badge>;
+  return <Badge>あと{daysLeft}日</Badge>;
+}
+
+/**
+ * カード内の Markdown。
+ * 本文の見出しをカード見出し・文書タイトルより目立たせないため、小さめに揃える。
+ */
+function CardMarkdown({ children, className }: { children: string; className?: string }) {
   return (
-    <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-      あと{daysLeft}日
-    </span>
+    <Prose className={className}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]}>{children}</ReactMarkdown>
+    </Prose>
   );
 }
 
-function renderBody({ notes, settings }: Category): { extra?: ReactNode; body: ReactNode } {
+type Body = {
+  /** 見出しの横に添える件数など */
+  meta?: ReactNode;
+  /** 中身。null なら Panel が empty を出す */
+  body: ReactNode;
+  /** 中身が無いときの1行。Panel が自分で EmptyState に包むので、文言だけ渡す */
+  empty?: ReactNode;
+};
+
+function renderBody({ notes, settings }: Category): Body {
   const { show } = settings;
 
   switch (settings.view) {
     case "checklist": {
       const { items, done } = checklistFrom(notes);
       return {
-        extra: (
-          <span className="ml-2 font-normal">
-            {done}/{items.length} 完了
-          </span>
-        ),
+        meta: `${done}/${items.length} 完了`,
+        empty: "タスクなし",
         body:
-          items.length === 0 ? (
-            <p className={emptyText}>タスクなし</p>
-          ) : (
-            <ChecklistItems items={items} />
+          items.length === 0 ? null : (
+            <Checklist>
+              {items.map((item, i) => (
+                <ChecklistItem key={i} done={item.done}>
+                  {item.text}
+                </ChecklistItem>
+              ))}
+            </Checklist>
           ),
       };
     }
@@ -137,51 +136,50 @@ function renderBody({ notes, settings }: Category): { extra?: ReactNode; body: R
 
     case "document": {
       const docs = documentsFrom(notes);
-      if (docs.length === 0) return { body: <p className={emptyText}>ドキュメントなし</p> };
       return {
-        body: (
-          <CardPager
-            labels={docs.map((doc) => doc.dateLabel ?? doc.fileName)}
-            pages={docs.map((doc) => (
-              <div key={doc.slug}>
-                <p className="text-sm">
-                  <NoteTitle note={doc} />
-                </p>
-                <MetaLine note={doc} />
-                <ShownProperties note={doc} show={show} />
-                {/* カード内では本文の見出しをカード見出し・文書タイトルより目立たせない。
-                    prose-sm のままだと h1 が 30px になり、14px のカード見出しと階層が逆転する。 */}
-                <div className="prose prose-sm prose-zinc mt-2 max-w-none dark:prose-invert prose-headings:mt-4 prose-headings:mb-1.5 prose-headings:text-sm prose-headings:font-semibold">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{doc.content}</ReactMarkdown>
+        empty: "ドキュメントなし",
+        body:
+          docs.length === 0 ? null : (
+            <CardPager
+              labels={docs.map((doc) => doc.dateLabel ?? doc.fileName)}
+              pages={docs.map((doc) => (
+                <div key={doc.slug}>
+                  <p className="text-nf-body-md">
+                    <NoteTitle note={doc} />
+                  </p>
+                  <NoteMeta note={doc} />
+                  <ShownProperties note={doc} show={show} />
+                  <CardMarkdown className="mt-nf-component-s">{doc.content}</CardMarkdown>
                 </div>
-              </div>
-            ))}
-          />
-        ),
+              ))}
+            />
+          ),
       };
     }
 
     case "quote": {
       const quote = quoteOfToday(notes);
-      if (!quote) return { body: <p className={emptyText}>格言なし</p> };
+      if (!quote) return { body: null, empty: "格言なし" };
       const author = typeof quote.meta.author === "string" ? quote.meta.author : null;
       return {
         body: (
           <figure>
             {/* 格言そのものをファイル名に書く使い方があるため、タイトルも出す。
                 本文は出典や補足であることが多いので、タイトルの下に控えめに添える。 */}
-            <blockquote className="border-l-2 border-zinc-300 pl-3 dark:border-zinc-600">
-              <p className="text-sm">
+            <blockquote className="border-l-2 border-nf-outline-variant pl-nf-component-m">
+              <p className="text-nf-body-md">
                 <NoteTitle note={quote} />
               </p>
               {quote.content.trim() && (
-                <div className="prose prose-sm prose-zinc mt-1 max-w-none text-zinc-600 dark:prose-invert dark:text-zinc-400 prose-p:my-1 prose-headings:mt-2 prose-headings:mb-1 prose-headings:text-sm prose-headings:font-semibold">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{quote.content}</ReactMarkdown>
-                </div>
+                <CardMarkdown className="mt-nf-component-xs text-nf-on-surface-variant">
+                  {quote.content}
+                </CardMarkdown>
               )}
             </blockquote>
             {author && (
-              <figcaption className="mt-2 text-right text-xs text-zinc-500">— {author}</figcaption>
+              <figcaption className="mt-nf-component-s text-right text-nf-body-sm text-nf-on-surface-variant">
+                — {author}
+              </figcaption>
             )}
             <ShownProperties note={quote} show={show} />
           </figure>
@@ -191,109 +189,116 @@ function renderBody({ notes, settings }: Category): { extra?: ReactNode; body: R
 
     case "schedule": {
       const entries = scheduleFrom(notes).filter((e) => e.daysLeft === null || e.daysLeft >= 0);
-      if (entries.length === 0) return { body: <p className={emptyText}>予定なし</p> };
       return {
-        body: (
-          <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-            {entries.map(({ note, daysLeft }) => (
-              <li key={note.slug} className="flex items-center gap-3 py-2 text-sm">
-                {daysBadge(daysLeft)}
-                <div className="min-w-0">
-                  <NoteTitle note={note} />
-                  {note.source && <span className="ml-2 text-xs text-zinc-500">{note.source}</span>}
-                  <ShownProperties note={note} show={show} />
-                </div>
-                {note.dateLabel && (
-                  <span className="ml-auto shrink-0 text-xs text-zinc-500">{note.dateLabel}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        ),
+        empty: "予定なし",
+        body:
+          entries.length === 0 ? null : (
+            <ul className="divide-y divide-nf-outline-variant">
+              {entries.map(({ note, daysLeft }) => (
+                <li
+                  key={note.slug}
+                  className="flex items-center gap-nf-component-m py-nf-component-s text-nf-body-md"
+                >
+                  {daysBadge(daysLeft)}
+                  <div className="min-w-0">
+                    <NoteTitle note={note} />
+                    {note.source && (
+                      <span className="ml-nf-component-s text-nf-body-sm text-nf-on-surface-variant">
+                        {note.source}
+                      </span>
+                    )}
+                    <ShownProperties note={note} show={show} />
+                  </div>
+                  {note.dateLabel && (
+                    <span className="ml-auto shrink-0 text-nf-body-sm text-nf-on-surface-variant">
+                      {note.dateLabel}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ),
       };
     }
 
     case "feed": {
       const items = feedFrom(notes);
-      if (items.length === 0) return { body: <p className={emptyText}>アイテムなし</p> };
       return {
-        body: (
-          <ul className="space-y-3">
-            {items.map((note) => (
-              <li key={note.slug} className="text-sm">
-                <NoteTitle note={note} />
-                <MetaLine note={note} />
-                {note.excerpt && (
-                  <p className="mt-0.5 line-clamp-2 text-xs text-zinc-600 dark:text-zinc-400">
-                    {note.excerpt}
-                  </p>
-                )}
-                <ShownProperties note={note} show={show} />
-              </li>
-            ))}
-          </ul>
-        ),
+        empty: "アイテムなし",
+        body:
+          items.length === 0 ? null : (
+            <ul className="space-y-nf-component-l">
+              {items.map((note) => (
+                <li key={note.slug} className="text-nf-body-md">
+                  <NoteTitle note={note} />
+                  <NoteMeta note={note} />
+                  {/* 要約は読ませたい中身なので、メタと同じ薄さにはしない（R-008） */}
+                  {note.excerpt && (
+                    <p className="mt-nf-component-xs line-clamp-2 text-nf-body-md text-nf-on-surface">
+                      {note.excerpt}
+                    </p>
+                  )}
+                  <ShownProperties note={note} show={show} />
+                </li>
+              ))}
+            </ul>
+          ),
       };
     }
 
     case "table": {
       const { columns, rows } = tableFrom(notes, show);
-      if (rows.length === 0) return { body: <p className={emptyText}>ノートなし</p> };
       return {
-        body: (
-          <div className="-mx-4 overflow-x-auto">
-            <table className="w-full text-sm">
+        empty: "ノートなし",
+        body:
+          rows.length === 0 ? null : (
+            <Table caption="一覧" hideCaption zebra>
               <thead>
-                <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500 dark:border-zinc-800">
-                  <th className="px-4 py-2 font-medium">名称</th>
+                <tr>
+                  <th>名称</th>
                   {columns.map((c) => (
-                    <th key={c} className="px-4 py-2 font-medium">
-                      {c}
-                    </th>
+                    <th key={c}>{c}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              <tbody>
                 {rows.map(({ note, cells }) => (
                   <tr key={note.slug}>
-                    <td className="whitespace-nowrap px-4 py-2">
+                    <td data-width="fit">
                       <NoteTitle note={note} />
                     </td>
                     {cells.map((cell, i) => (
-                      <td
-                        key={columns[i]}
-                        className="whitespace-nowrap px-4 py-2 text-zinc-600 dark:text-zinc-400"
-                      >
-                        {cell}
-                      </td>
+                      <td key={columns[i]}>{cell}</td>
                     ))}
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
-        ),
+            </Table>
+          ),
       };
     }
 
     case "note":
     default: {
-      if (notes.length === 0) return { body: <p className={emptyText}>ノートなし</p> };
       return {
-        body: (
-          <ul className="space-y-2">
-            {notes.map((note) => (
-              <li key={note.slug} className="text-sm">
-                <NoteTitle note={note} />
-                <MetaLine note={note} />
-                {note.excerpt && (
-                  <p className="mt-0.5 line-clamp-1 text-xs text-zinc-500">{note.excerpt}</p>
-                )}
-                <ShownProperties note={note} show={show} />
-              </li>
-            ))}
-          </ul>
-        ),
+        empty: "ノートなし",
+        body:
+          notes.length === 0 ? null : (
+            <ul className="space-y-nf-component-m">
+              {notes.map((note) => (
+                <li key={note.slug} className="text-nf-body-md">
+                  <NoteTitle note={note} />
+                  <NoteMeta note={note} />
+                  {note.excerpt && (
+                    <p className="mt-nf-component-xs line-clamp-1 text-nf-body-sm text-nf-on-surface-variant">
+                      {note.excerpt}
+                    </p>
+                  )}
+                  <ShownProperties note={note} show={show} />
+                </li>
+              ))}
+            </ul>
+          ),
       };
     }
   }
@@ -307,28 +312,39 @@ export default function ViewCard({
   category: Category;
   linkTitle?: boolean;
 }) {
-  const { extra, body } = renderBody(category);
+  const { meta, body, empty } = renderBody(category);
+  const warnings = category.settings.warnings;
+
   return (
-    <section className={card}>
-      <h2 className={`mb-3 ${cardTitle}`}>
-        {linkTitle ? (
+    <Panel
+      title={
+        linkTitle ? (
           <Link href={categoryHref(category.folder)} className="hover:underline">
             {category.label}
           </Link>
         ) : (
           category.label
-        )}
-        {extra}
-      </h2>
-      {category.settings.warnings.map((w) => (
-        <p
-          key={w}
-          className="mb-2 rounded-sm bg-amber-50 px-2 py-1 text-xs text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
-        >
-          {w}
-        </p>
-      ))}
-      {body}
-    </section>
+        )
+      }
+      meta={meta}
+      emphasis={category.settings.emphasis}
+      empty={empty}
+    >
+      {warnings.length > 0 && (
+        <div className="mb-nf-component-s space-y-nf-component-xs">
+          {warnings.map((w) => (
+            <p
+              key={w}
+              className="rounded-nf-inner bg-nf-warning-container px-nf-component-s py-nf-component-xs text-nf-body-sm text-nf-on-warning-container"
+            >
+              {w}
+            </p>
+          ))}
+        </div>
+      )}
+      {/* 警告があると Panel から見て「中身あり」になり、空の1行が出なくなる。
+          そのときはここで空の知らせを自分で出す。 */}
+      {body ?? (warnings.length > 0 && empty ? <EmptyState>{empty}</EmptyState> : null)}
+    </Panel>
   );
 }

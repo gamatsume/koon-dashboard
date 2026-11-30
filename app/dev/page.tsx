@@ -1,6 +1,7 @@
-import Link from "next/link";
+import PageHeader from "@/components/PageHeader";
+import type { ReactNode } from "react";
 import { PREVIEWS } from "@/app/dev/previews";
-import { devInfo } from "@/lib/devinfo";
+import { type TokenUse, devInfo } from "@/lib/devinfo";
 
 export const dynamic = "force-dynamic";
 
@@ -11,46 +12,110 @@ export const dynamic = "force-dynamic";
  */
 
 const section =
-  "rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900";
-const heading = "mb-3 text-base font-semibold text-black dark:text-zinc-50";
-const lead = "mb-4 text-sm text-zinc-600 dark:text-zinc-400";
+  "rounded-nf-card border border-nf-outline-variant bg-nf-surface p-5 shadow-nf-level0";
+const heading = "mb-3 text-nf-title-lg font-semibold text-nf-on-surface";
+const lead = "mb-4 text-nf-body-md text-nf-on-surface";
 const th =
-  "border-b border-zinc-200 px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-zinc-500 dark:border-zinc-800";
+  "border-b border-nf-outline-variant px-3 py-2 text-left text-nf-body-sm font-medium whitespace-nowrap text-nf-on-surface-variant";
 const td =
-  "border-b border-zinc-100 px-3 py-2 align-top text-zinc-700 dark:border-zinc-800 dark:text-zinc-300";
-const mono = "font-mono text-xs text-zinc-800 dark:text-zinc-200";
+  "border-b border-nf-outline-variant px-3 py-2 align-top text-nf-on-surface";
+const mono = "font-mono text-nf-body-sm text-nf-on-surface";
 const badge =
-  "rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300";
-const navHead = "mt-3 px-2 pb-1 text-xs font-medium text-zinc-500";
+  "rounded-nf-full bg-nf-surface-container px-2 py-0.5 text-nf-body-sm text-nf-on-surface";
+const navHead = "mt-3 px-2 pb-1 text-nf-body-sm font-medium text-nf-on-surface-variant";
 const navLink =
-  "block rounded-sm px-2 py-1 text-sm text-zinc-600 hover:bg-zinc-100 hover:text-black dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50";
+  "block rounded-nf-inner px-2 py-1 text-nf-body-md text-nf-on-surface hover:bg-nf-surface-container hover:text-nf-on-surface";
+
+/**
+ * トークン1種の表。どんな名前が用意されていて、どこで何回使っているかを並べる。
+ * 値はデザインシステムが決めているので、ここでは読むだけ。
+ */
+function TokenTable({
+  tokens,
+  valueLabel = "値",
+  value = (t: TokenUse) => t.light,
+  sample,
+}: {
+  tokens: TokenUse[];
+  valueLabel?: string;
+  value?: (token: TokenUse) => string;
+  /** 見本の出し方。色なら丸、余白なら帯 */
+  sample: (token: TokenUse) => ReactNode;
+}) {
+  if (tokens.length === 0) return null;
+  const max = Math.max(1, ...tokens.map((t) => t.count));
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-nf-body-md">
+        <thead>
+          <tr>
+            <th className={th}>名前</th>
+            <th className={th}>{valueLabel}</th>
+            <th className={th}>使い方</th>
+            <th className={th}>使った回数</th>
+            <th className={th}>見本</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tokens.map((token) => (
+            <tr key={token.name}>
+              <td className={`${td} ${mono} whitespace-nowrap`}>{token.name}</td>
+              <td className={`${td} whitespace-nowrap text-nf-body-sm`}>{value(token) || "—"}</td>
+              <td className={`${td} ${mono} text-nf-body-sm`}>
+                {token.roles.length > 0
+                  ? token.roles.map((role) => `${role}-${token.name}`).join(" ")
+                  : "—"}
+              </td>
+              <td className={td}>
+                {token.count === 0 ? (
+                  <span className="text-nf-body-sm text-nf-on-surface-variant">未使用</span>
+                ) : (
+                  <Times count={token.count} max={max} />
+                )}
+              </td>
+              <td className={td}>{sample(token)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 /** 回数の帯。どれが定番でどれが一度きりかを、数字だけより早く分からせる */
 function Times({ count, max }: { count: number; max: number }) {
   return (
     <span className="flex items-center gap-2">
-      <span className="h-1.5 w-16 rounded-full bg-zinc-100 dark:bg-zinc-800">
+      <span className="h-1.5 w-16 rounded-nf-full bg-nf-surface-container">
         <span
-          className="block h-1.5 rounded-full bg-zinc-400 dark:bg-zinc-600"
+          className="block h-1.5 rounded-nf-full bg-nf-data"
           style={{ width: `${Math.max(4, (count / max) * 100)}%` }}
         />
       </span>
-      <span className="text-xs text-zinc-500">{count}</span>
+      <span className="text-nf-body-sm text-nf-on-surface-variant">{count}</span>
     </span>
   );
 }
 
 export default function DevPage() {
   const { readable, components, routes, packages, styles } = devInfo();
-  const top = (ns: number[]) => Math.max(1, ...ns);
 
   return (
-    <div className="min-h-screen bg-zinc-50 px-4 py-8 dark:bg-black sm:px-8">
-      <div className="mx-auto flex max-w-6xl gap-8">
+    <div className="min-h-screen">
+      <PageHeader title="コンポーネントリスト" current="/dev" />
+      <main className="page-width flex gap-8 py-nf-component-xl">
         {readable && (
           <nav className="hidden w-52 shrink-0 lg:block">
-            <div className="sticky top-8">
-              <p className="px-2 pb-2 text-xs font-medium text-zinc-500">このページの目次</p>
+            <div
+              // 見出しが画面上端に貼り付くので、その高さぶん下げる。
+              // 高さは AppHeader が実測して <html> に入れる。
+              className="sticky"
+              style={{
+                top: "calc(var(--nf-app-header-height, 3rem) + var(--nf-spacing-component-m))",
+              }}
+            >
+              <p className="px-2 pb-2 text-nf-body-sm font-medium text-nf-on-surface-variant">このページの目次</p>
               <a href="#routes" className={navLink}>
                 画面
               </a>
@@ -82,36 +147,24 @@ export default function DevPage() {
         )}
 
         <div className="min-w-0 flex-1 space-y-6">
-          <Link
-            href="/"
-            className="inline-block text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-          >
-            ← ダッシュボードへ戻る
-          </Link>
-
-          <header>
-            <h1 className="text-2xl font-semibold tracking-tight text-black dark:text-zinc-50">
-              コンポーネントリスト
-            </h1>
-            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-              このダッシュボードが何でできているかの一覧です。
-              <strong>中身はソースをその場で読んで出しています</strong>
-              ので、コードを直せばこのページも変わります。説明文は各ファイルの先頭のコメントです。
-            </p>
-          </header>
+          <p className="text-nf-body-md text-nf-on-surface">
+            このダッシュボードが何でできているかの一覧です。
+            <strong>中身はソースをその場で読んで出しています</strong>
+            ので、コードを直せばこのページも変わります。説明文は各ファイルの先頭のコメントです。
+          </p>
 
           {!readable ? (
             <section className={section}>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              <p className="text-nf-body-md text-nf-on-surface">
                 ソースが見つかりませんでした。このページはリポジトリの中から起動したときだけ出ます。
               </p>
             </section>
           ) : (
             <>
-              <section id="routes" className={`${section} scroll-mt-8`}>
+              <section id="routes" className={`${section}`}>
                 <h2 className={heading}>画面（{routes.length}）</h2>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full text-nf-body-md">
                     <thead>
                       <tr>
                         <th className={th}>URL</th>
@@ -125,7 +178,7 @@ export default function DevPage() {
                           <td className={td}>
                             <span className={mono}>{route.url}</span>
                             {route.intercepting && (
-                              <span className="mt-1 block text-xs text-zinc-500">
+                              <span className="mt-1 block text-nf-body-sm text-nf-on-surface-variant">
                                 上に重ねる（モーダル）
                               </span>
                             )}
@@ -141,13 +194,13 @@ export default function DevPage() {
 
               <section className={section}>
                 <h2 className={heading}>コンポーネント（{components.length}）</h2>
-                <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                <p className="text-nf-body-md text-nf-on-surface">
                   <strong>サーバー</strong>はファイルを読んで HTML を作る側、
                   <strong>クライアント</strong>はブラウザで動く側です。
                   クライアントの部品から <code className={mono}>lib/dashboard.ts</code>{" "}
                   の値を import すると、ファイル読み込みがブラウザに混ざって壊れます（型だけなら可）。
                 </p>
-                <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+                <p className="mt-2 text-nf-body-md text-nf-on-surface">
                   見本は<strong>実物の部品をその場で動かしたもの</strong>
                   です。押したり送ったりできます。
                   渡している中身は見本用に作ったもので、DB は読んでいません。
@@ -158,29 +211,29 @@ export default function DevPage() {
               {components.map((piece) => {
                 const preview = PREVIEWS[piece.name];
                 return (
-                  <section key={piece.file} id={piece.name} className={`${section} scroll-mt-8`}>
+                  <section key={piece.file} id={piece.name} className={`${section}`}>
                     <div className="flex flex-wrap items-baseline gap-2">
-                      <h2 className="text-base font-semibold text-black dark:text-zinc-50">
+                      <h2 className="text-nf-title-lg font-semibold text-nf-on-surface">
                         {piece.name}
                       </h2>
                       <span className={badge}>{piece.client ? "クライアント" : "サーバー"}</span>
-                      <span className="text-xs text-zinc-500">{piece.lines} 行</span>
-                      <span className={`ml-auto ${mono} text-zinc-500`}>{piece.file}</span>
+                      <span className="text-nf-body-sm text-nf-on-surface-variant">{piece.lines} 行</span>
+                      <span className={`ml-auto ${mono} text-nf-on-surface-variant`}>{piece.file}</span>
                     </div>
 
-                    <p className="mt-2 text-sm whitespace-pre-line text-zinc-700 dark:text-zinc-300">
+                    <p className="mt-2 text-nf-body-md whitespace-pre-line text-nf-on-surface">
                       {piece.summary || "（説明コメントなし）"}
                     </p>
 
-                    <div className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-black">
+                    <div className="mt-4 rounded-nf-control border border-nf-outline-variant bg-nf-surface-container-low p-4">
                       {preview?.node ?? (
-                        <p className="text-sm text-zinc-500">
+                        <p className="text-nf-body-md text-nf-on-surface-variant">
                           {preview?.note ?? "見本はまだありません。"}
                         </p>
                       )}
                     </div>
 
-                    <p className="mt-2 text-xs text-zinc-500">
+                    <p className="mt-2 text-nf-body-sm text-nf-on-surface-variant">
                       使っている場所:{" "}
                       {piece.usedBy.length === 0 ? (
                         "どこからも使われていません"
@@ -192,195 +245,97 @@ export default function DevPage() {
                 );
               })}
 
-              <section id="type" className={`${section} scroll-mt-8`}>
-                <h2 className={heading}>文字（{styles.text.length} 段階）</h2>
+              <section id="type" className={`${section}`}>
+                <h2 className={heading}>文字（{styles.text.length}段）</h2>
                 <p className={lead}>
-                  ソースに出てくる Tailwind のクラスを数えたものです。
-                  回数の多いものが、このダッシュボードの実質の決まりです。
-                  段階を使わず px を直に書いたところがあれば、
-                  <code className={mono}>（直書き）</code> と付きます。
+                  大きさはデザインシステムが決めています。
+                  <code className={mono}>text-</code> の後ろに名前を付けて使います。
+                  本文は <code className={mono}>nf-body-md</code>、添え書きは{" "}
+                  <code className={mono}>nf-body-sm</code> です。
                 </p>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr>
-                        <th className={th}>クラス</th>
-                        <th className={th}>大きさ</th>
-                        <th className={th}>使った回数</th>
-                        <th className={th}>見本</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {styles.text.map((use) => (
-                        <tr key={use.name}>
-                          <td className={`${td} ${mono}`}>{use.name}</td>
-                          <td className={`${td} whitespace-nowrap text-xs`}>{use.value || "—"}</td>
-                          <td className={td}>
-                            <Times count={use.count} max={top(styles.text.map((t) => t.count))} />
-                          </td>
-                          <td className={td}>
-                            <span
-                              className="text-black dark:text-zinc-50"
-                              style={{ fontSize: use.value.split("（")[0] }}
-                            >
-                              あのイーハトーヴォ
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <TokenTable tokens={styles.text} sample={(t) => (
+                  <span style={{ fontSize: t.light.split(" ")[0] }}>あのイーハトーヴォ</span>
+                )} />
+                <p className="mt-4 text-nf-body-sm text-nf-on-surface-variant">
+                  地の文字は <code className={mono}>{styles.bodyFont || "—"}</code> です。
+                </p>
+              </section>
 
-                <h3 className="mt-6 mb-2 text-sm font-semibold text-black dark:text-zinc-50">
-                  太さ
-                </h3>
-                <div className="flex flex-wrap gap-x-6 gap-y-2">
-                  {styles.weight.map((use) => (
-                    <span key={use.name} className="text-sm">
+              <section id="color" className={`${section}`}>
+                <h2 className={heading}>色（{styles.colors.length}色）</h2>
+                <p className={lead}>
+                  色は名前で選びます。明暗の切り替えはデザインシステム側で起きるので、
+                  <strong>このアプリに明暗の書き分けはありません</strong>。
+                  左の丸がライト、右がダークのときの色です。
+                </p>
+                <TokenTable
+                  tokens={styles.colors}
+                  valueLabel="ライト / ダーク"
+                  value={(t) => `${t.light} / ${t.dark}`}
+                  sample={(t) => (
+                    <span className="flex gap-1">
                       <span
-                        className="text-black dark:text-zinc-50"
-                        style={{ fontWeight: use.value }}
-                      >
-                        あのイーハトーヴォ
-                      </span>
-                      <span className={`ml-2 ${mono} text-zinc-500`}>{use.name}</span>
-                      <span className="ml-1 text-xs text-zinc-500">({use.count})</span>
+                        className="inline-block h-4 w-4 rounded-nf-inner border border-nf-outline-variant"
+                        style={{ background: t.light }}
+                      />
+                      <span
+                        className="inline-block h-4 w-4 rounded-nf-inner border border-nf-outline-variant"
+                        style={{ background: t.dark }}
+                      />
                     </span>
-                  ))}
-                </div>
+                  )}
+                />
+              </section>
 
-                {styles.otherText.length > 0 && (
+              <section id="spacing" className={`${section}`}>
+                <h2 className={heading}>余白（{styles.spacing.length}段）</h2>
+                <p className={lead}>
+                  余白も段で決まっています。<code className={mono}>p-</code>{" "}
+                  <code className={mono}>gap-</code> <code className={mono}>mt-</code>{" "}
+                  などの後ろに名前を付けて使います。
+                </p>
+                <TokenTable tokens={styles.spacing} sample={(t) => (
+                  <span
+                    className="inline-block h-3 rounded-nf-inner bg-nf-data"
+                    style={{ width: t.light }}
+                  />
+                )} />
+              </section>
+
+              <section id="radius" className={`${section}`}>
+                <h2 className={heading}>角丸と影</h2>
+                <p className={lead}>
+                  角丸は意味で分かれています。カードは{" "}
+                  <code className={mono}>nf-card</code>、ボタンなどの操作部品は{" "}
+                  <code className={mono}>nf-control</code>、その内側の小片は{" "}
+                  <code className={mono}>nf-inner</code> です。
+                </p>
+                <TokenTable tokens={styles.radius} sample={(t) => (
+                  <span
+                    className="inline-block h-6 w-10 border-2 border-nf-outline bg-nf-surface-container"
+                    style={{ borderRadius: t.light }}
+                  />
+                )} />
+                {styles.shadow.length > 0 && (
                   <>
-                    <h3 className="mt-6 mb-2 text-sm font-semibold text-black dark:text-zinc-50">
-                      字間・行間
-                    </h3>
-                    <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                      {styles.otherText.map((use) => (
-                        <span key={use.name}>
-                          <span className={mono}>{use.name}</span>
-                          <span className="ml-1 text-xs text-zinc-500">
-                            {use.value || "—"}（{use.count}）
-                          </span>
-                        </span>
-                      ))}
-                    </div>
+                    <h3 className="mt-6 mb-2 text-nf-body-md font-semibold text-nf-on-surface">影</h3>
+                    <TokenTable tokens={styles.shadow} sample={(t) => (
+                      // 影は地と同じ白の上だと見えないので、一段暗い面に載せて見せる
+                      <span className="inline-block rounded-nf-inner bg-nf-surface-container p-2">
+                        <span
+                          className="inline-block h-5 w-9 rounded-nf-inner bg-nf-surface"
+                          style={{ boxShadow: t.light }}
+                        />
+                      </span>
+                    )} />
                   </>
                 )}
-
-                <p className="mt-6 text-xs text-zinc-500">
-                  本文の書体は <code className={mono}>app/globals.css</code> の body で{" "}
-                  <code className={mono}>{styles.bodyFont || "（読めませんでした）"}</code>{" "}
-                  と決めています。先頭の書体は{" "}
-                  <code className={mono}>app/layout.tsx</code>{" "}
-                  で読み込んでいるもので、後ろは読めなかったときの控えです。
-                  <code className={mono}>font-mono</code>{" "}
-                  を付けたところ（ファイル名や URL）には、等幅のほうが当たります。
-                </p>
               </section>
 
-              <section id="color" className={`${section} scroll-mt-8`}>
-                <h2 className={heading}>色（{styles.colors.length} 色）</h2>
-                <p className={lead}>
-                  使っている色と、その色をどこに使っているかです。
-                  <code className={mono}>bg-amber-900/30</code>{" "}
-                  のような透明度つきも、元の色としてまとめています。
-                </p>
-                <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
-                  {styles.colors.map((color) => (
-                    <li key={color.name} className="flex items-center gap-3">
-                      <span
-                        className="h-7 w-7 shrink-0 rounded-sm border border-zinc-300 dark:border-zinc-700"
-                        style={{ background: color.value }}
-                      />
-                      <span className="min-w-0">
-                        <span className={`${mono} block`}>{color.name}</span>
-                        <span className="block text-xs text-zinc-500">
-                          {color.roles.join("・")}（{color.count}）
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-
-              <section id="spacing" className={`${section} scroll-mt-8`}>
-                <h2 className={heading}>余白（{styles.spacing.length} 段階）</h2>
-                <p className={lead}>
-                  <code className={mono}>p-2</code> も <code className={mono}>mt-2</code> も{" "}
-                  <code className={mono}>gap-2</code> も同じ「2」の段です。
-                  段ごとにまとめて、どこで使っているかを並べています。
-                </p>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr>
-                        <th className={th}>段</th>
-                        <th className={th}>大きさ</th>
-                        <th className={th}>使った回数</th>
-                        <th className={th}>見本</th>
-                        <th className={th}>使っているところ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {styles.spacing.map((step) => (
-                        <tr key={step.step}>
-                          <td className={`${td} ${mono}`}>…-{step.step}</td>
-                          <td className={`${td} whitespace-nowrap text-xs`}>{step.value}</td>
-                          <td className={td}>
-                            <Times
-                              count={step.count}
-                              max={top(styles.spacing.map((s) => s.count))}
-                            />
-                          </td>
-                          <td className={td}>
-                            <span
-                              className="block h-3 rounded-sm bg-zinc-300 dark:bg-zinc-600"
-                              style={{ width: step.value.split("（")[0] }}
-                            />
-                          </td>
-                          <td className={`${td} text-xs`}>
-                            {step.props.slice(0, 6).join("・")}
-                            {step.props.length > 6 && " ほか"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-
-              <section id="radius" className={`${section} scroll-mt-8`}>
-                <h2 className={heading}>角丸（{styles.radius.length} 種類）</h2>
-                <p className={lead}>
-                  カードは <code className={mono}>rounded-xl</code>、ボタンやタグは{" "}
-                  <code className={mono}>rounded-full</code> ——
-                  というふうに、だいたいの役割ごとに決まっています。
-                </p>
-                <ul className="flex flex-wrap gap-4">
-                  {styles.radius.map((use) => (
-                    <li key={use.name} className="w-36">
-                      <span
-                        className="block h-14 border border-zinc-300 bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800"
-                        style={{
-                          borderRadius: use.value.startsWith("まるく")
-                            ? "9999px"
-                            : use.value.split("（")[0],
-                        }}
-                      />
-                      <span className={`${mono} mt-1 block`}>{use.name}</span>
-                      <span className="block text-xs text-zinc-500">
-                        {use.value}（{use.count}）
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-
-              <section id="packages" className={`${section} scroll-mt-8`}>
+              <section id="packages" className={`${section}`}>
                 <h2 className={heading}>使っているもの（{packages.length}）</h2>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full text-nf-body-md">
                     <thead>
                       <tr>
                         <th className={th}>名前</th>
@@ -405,7 +360,7 @@ export default function DevPage() {
             </>
           )}
         </div>
-      </div>
+      </main>
     </div>
   );
 }
