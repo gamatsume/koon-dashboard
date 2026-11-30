@@ -154,13 +154,9 @@ function Tasks({ tasks, onPick }: { tasks: HabitTask[]; onPick: (text: string) =
             <button
               type="button"
               onClick={() => onPick(task.text)}
-              // 押せる範囲をカードの端まで広げる。負の余白はトークンから作る
-              // （Tailwind は var() のトークンに対して負のユーティリティを作らない）
-              style={{
-                marginInline: "calc(var(--nf-spacing-component-s) * -1)",
-                width: "calc(100% + var(--nf-spacing-component-s) * 2)",
-              }}
-              className="flex items-center gap-nf-component-m rounded-nf-inner px-nf-component-s py-nf-component-s text-left text-nf-body-md transition hover:bg-nf-surface-container"
+              // 押せる範囲をカードの端まで広げる。
+              // button は中身なりの幅に縮むので、負の余白ぶんを足した幅を自分で指定する
+              className="-mx-nf-component-s flex w-[calc(100%+var(--nf-spacing-component-s)*2)] items-center gap-nf-component-m rounded-nf-inner px-nf-component-s py-nf-component-s text-left text-nf-body-md transition hover:bg-nf-surface-container"
             >
               <span className="min-w-0 flex-1 truncate text-nf-on-surface">{task.text}</span>
               <span
