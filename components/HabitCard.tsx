@@ -51,6 +51,98 @@ function Bars({ bars }: { bars: HabitDay[] }) {
   );
 }
 
+/** 曜日の見出し。月曜はじまり（暦と揃える） */
+const WEEK_HEADS = ["月", "火", "水", "木", "金", "土", "日"];
+
+/** マス目に出す週の数。半年ぶんに近く、カードの幅にも収まる */
+const WEEKS = 17;
+
+/** 文字の日付をローカル時刻の Date にする。`new Date("2026-11-01")` は UTC 扱いになり1日ずれる */
+function toDate(date: string): Date {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function toKey(d: Date): string {
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+/** 達成率に応じた濃さ。記録の無い日と、記録があって0の日は別の色にする */
+function fillClass(ratio: number | null): string {
+  if (ratio === null) return "bg-nf-surface-container";
+  if (ratio >= 1) return "bg-nf-data";
+  if (ratio >= 2 / 3) return "bg-nf-data/70";
+  if (ratio >= 1 / 3) return "bg-nf-data/45";
+  if (ratio > 0) return "bg-nf-data/25";
+  return "bg-nf-surface-container-high";
+}
+
+/**
+ * 直近17週間のマス目。1マスが1日で、できたぶんだけ濃くなる。
+ *
+ * 暦が「1か月を日付つきで読む」ためのものなのに対し、こちらは
+ * 長い期間の続き具合をひと目で見るためのもの。数が多いので押せるようにはしない
+ * （119個すべてが Tab で止まると、かえって使いにくくなる）。
+ *
+ * 行が曜日、列が週。読み上げでも意味が通るよう表として組む。
+ */
+function Heatmap({ days, todayDate }: { days: HabitEntry[]; todayDate: string }) {
+  if (days.length === 0) return null;
+
+  const ratios = new Map(days.map((d) => [d.date, d.total > 0 ? d.done / d.total : 0]));
+  const today = toDate(todayDate);
+  // 週は月曜はじまり。今日を含む週の日曜が右端にくるようにする
+  const end = new Date(today);
+  end.setDate(end.getDate() + (6 - ((today.getDay() + 6) % 7)));
+  const start = new Date(end);
+  start.setDate(start.getDate() - (WEEKS * 7 - 1));
+
+  const cells = Array.from({ length: WEEKS * 7 }, (_, i) => {
+    const d = new Date(start);
+    d.setDate(d.getDate() + i);
+    const key = toKey(d);
+    const ratio = ratios.has(key) ? (ratios.get(key) as number) : null;
+    return { key, ratio, label: `${d.getMonth() + 1}月${d.getDate()}日` };
+  });
+
+  return (
+    <div className="-mx-nf-4xs overflow-x-auto px-nf-4xs">
+      <table className="border-separate border-spacing-[2px]">
+        <caption className="nf-visually-hidden">
+          直近{WEEKS}週間の記録。濃いほど、その日の項目を多くできている
+        </caption>
+        <tbody>
+          {WEEK_HEADS.map((head, row) => (
+            <tr key={head}>
+              <th scope="row" className="nf-visually-hidden">
+                {head}曜日
+              </th>
+              {Array.from({ length: WEEKS }, (_, week) => {
+                const cell = cells[row + week * 7];
+                const state =
+                  cell.ratio === null ? "記録なし" : `${Math.round(cell.ratio * 100)}%`;
+                return (
+                  <td key={cell.key} className="p-0">
+                    <span
+                      title={`${cell.label} ${state}`}
+                      className={`block h-2.5 w-2.5 rounded-nf-xs ${fillClass(cell.ratio)}`}
+                    />
+                    <span className="nf-visually-hidden">
+                      {cell.label} {state}
+                    </span>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function Tasks({ tasks, onPick }: { tasks: HabitTask[]; onPick: (text: string) => void }) {
   if (tasks.length === 0) return <EmptyState>記録がありません</EmptyState>;
   return (
@@ -332,6 +424,10 @@ export default function HabitCard({ stats }: { stats: HabitStats }) {
       <div className="mt-nf-component-xl">
         <Bars bars={stats.bars} />
       </div>
+      <p className="mt-nf-component-xl mb-nf-component-s text-nf-body-sm text-nf-on-surface-variant">
+        直近{WEEKS}週間（濃いほど、その日の項目を多くできた日）
+      </p>
+      <Heatmap days={days} todayDate={todayDate} />
       <p className="mt-nf-component-xl mb-nf-component-s text-nf-body-sm text-nf-on-surface-variant">
         カレンダー（○ が全部できた日、薄い ○ は一部。押すとその日の記録へ）
       </p>
