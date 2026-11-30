@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { modeScript } from "@nature-fusion/design-system/server";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -17,9 +18,13 @@ export const metadata: Metadata = {
   description: "Obsidian の Markdown フォルダを表示するダッシュボード",
 };
 
-// 描画前に data-theme を確定させる。これが無いと初回表示で明→暗のちらつきが出る。
+// 描画前に data-mode を確定させる。これが無いと初回表示で明→暗のちらつきが出る。
 // 保存済みの選択が無ければ OS の設定に従う。
-const themeScript = `(function(){try{var t=localStorage.getItem("theme");if(t!=="light"&&t!=="dark"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.setAttribute("data-theme",t)}catch(e){document.documentElement.setAttribute("data-theme","light")}})()`;
+// legacyStorageKey: 旧キー "theme" に入っている選択を引き継ぐ（移行前からの利用者のため）。
+const inlineModeScript = modeScript({
+  storageKey: "nf-mode",
+  legacyStorageKey: "theme",
+});
 
 export default function RootLayout({
   children,
@@ -32,13 +37,15 @@ export default function RootLayout({
   return (
     <html
       lang="ja"
+      // Theme（配色）は固定。明暗は data-mode 側で切り替える。
+      data-theme="moss"
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
         {/* next/script の beforeInteractive は初期HTMLに埋め込まれず描画後に走るため、
             ちらつき防止にはならない。ここは生の script である必要がある。 */}
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: inlineModeScript }} />
       </head>
       <body className="min-h-full flex flex-col">
         {children}

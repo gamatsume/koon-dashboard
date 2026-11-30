@@ -1,20 +1,25 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
+/* layer(components) に入れると、Tailwind のユーティリティが DS の CSS に勝つ */
+@import "@nature-fusion/design-system/styles.css" layer(components);
+@import "@nature-fusion/design-system/tailwind.css";
 
-/* テーマは <html data-theme="light|dark"> で決まる。
-   初期値は layout.tsx のインラインスクリプトが描画前に設定する。 */
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Nature Fusion の2属性の仕様に合わせる。
+   Mode（明暗）は <html data-mode="light|dark">、Theme（配色）は <html data-theme="moss">。
+   Mode の初期値は layout.tsx の modeScript が描画前に設定する。
+
+   color-scheme（スクロールバー・フォーム部品の地色）は DS の CSS が
+   [data-mode] に付けるので、ここには書かない。層の外に書くと常に勝ってしまう。 */
+@custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *));
 
 :root {
   --background: #ffffff;
   --foreground: #171717;
-  color-scheme: light;
 }
 
-:root[data-theme="dark"] {
+:root[data-mode="dark"] {
   --background: #0a0a0a;
   --foreground: #ededed;
-  color-scheme: dark;
 }
 
 @theme inline {
