@@ -234,14 +234,17 @@ export default function ViewsPage() {
               これ以外のプロパティは <C>show</C> に書いたときだけ出ます（<C>table</C> は{" "}
               <C>show</C> が無ければ全部が列になります）。ノートを開けば、すべてのプロパティが見られます。
             </p>
-            <p className="mt-2 text-nf-body-sm text-nf-on-surface-variant">
-              役割つきのプロパティ：
-              {ROLE_KEYS.map((k) => (
-                <span key={k} className="ml-1">
-                  <C>{k}</C>
-                </span>
-              ))}
-            </p>
+            <div className="mt-2 text-nf-body-sm text-nf-on-surface-variant">
+              <p>役割つきのプロパティ：</p>
+              {/* map で並べた chip の間には改行の機会が無い（JSX の配列要素の間に
+                  空白は入らず、margin は改行位置にならない）。inline のままだと
+                  狭い画面で右にはみ出すので、flex-wrap で折り返す */}
+              <div className="mt-nf-component-s flex flex-wrap gap-nf-component-s">
+                {ROLE_KEYS.map((k) => (
+                  <C key={k}>{k}</C>
+                ))}
+              </div>
+            </div>
           </section>
 
           <section className={section}>
