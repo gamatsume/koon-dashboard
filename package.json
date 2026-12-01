@@ -11,7 +11,7 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@nature-fusion/design-system": "github:gamatsume/nature-fusion-design-system#6d5695f25ad54d0506da36bc0ca0e4d03fc43e94",
+    "@nature-fusion/design-system": "github:gamatsume/nature-fusion-design-system#b0cbdec8fb8e0bb428326e7fc8de7343d655cadf",
     "date-fns": "^4.4.0",
     "gray-matter": "^4.0.3",
     "next": "16.2.12",
